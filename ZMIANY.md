@@ -3,6 +3,28 @@
 Opis każdej wersji trafia do wydania na GitHubie i do paska aktualizacji w programie
 (sekcja `## <wersja>`).
 
+## 2.9.0
+
+- Układ tabeli rankingu: kolejność i widoczność kolumn ogólnych (np. Wiek, Klub, Cena) są wspólne dla wszystkich
+  pozycji - przesunięcie albo ukrycie kolumny na LO działa też na ŚO i BR. Kolumny statystyk ustawia się osobno
+  dla każdej pozycji, a ukryta statystyka nie znika już na innych pozycjach.
+- Szybsza tabela po zmianie filtrów: dopasowanie szerokości kolumn mierzy tylko najdłuższe teksty (wcześniej
+  każdą komórkę, co blokowało stronę), a odpowiedź serwera jest o ok. jedną trzecią mniejsza.
+- Lista życzeń: po powrocie z Porównania albo z innej karty tabela pokazuje aktualną listę (wcześniej zostawali
+  w niej zawodnicy sprzed zmiany).
+- Mecze: błąd odczytu statystyk meczów (xG, strzały) nie ukrywa już wszystkich meczów - mecze zostają z
+  wynikami, a brakujące pola są puste. Program pokazuje ostrzeżenie z przyczyną.
+- Dymki nad nagłówkami kolumn i okna filtrów są we właściwym miejscu przy każdym powiększeniu okna.
+- Usunięto „Wartość za 2 lata”, „Zmiana wartości” i okazję „kup teraz”.
+- Mnożnik ligowy Serie A: 0,867.
+- fmsave 0.14.6.
+- Karta zawodnika: profil statystyk na wykresie pizza jak w FM27 (wycinek = percentyl w pozycji, kolor =
+  kategoria). Porównanie: wykres pizza ze słupkami zawodników w ich kolorach.
+- Karta „Okazje” usunięta - jej filtry są w panelu po lewej („Okazje transferowe”, „Tylko zawodnicy z okazją”).
+  „Ignoruj mnożnik ligowy” jest bezpośrednio w panelu (bez sekcji „Ustawienia wyniku”).
+- Jednolity wygląd panelu filtrów: pola, suwaki, przełączniki i przyciski mają tę samą wysokość, ramkę,
+  odstępy i wyrównanie.
+
 ## 2.8.1
 
 - Sprawdzanie aktualizacji nie pokazywało nowej wersji, gdy GitHub odrzucił zapytanie (np. limit zapytań

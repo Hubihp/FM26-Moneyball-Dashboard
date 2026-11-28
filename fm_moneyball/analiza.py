@@ -40,8 +40,7 @@ class Filtry:
 
 
 # --- Moneyball: koszt, okazje -------------------------------------------------------------------
-OKAZJE = ("niedowartościowany", "kontrakt ≤ 6 mies.", "kontrakt ≤ 12 mies.", "szybki rozwój", "klauzula ≤ wartość",
-          "kup teraz")
+OKAZJE = ("niedowartościowany", "kontrakt ≤ 6 mies.", "kontrakt ≤ 12 mies.", "szybki rozwój", "klauzula ≤ wartość")
 PROG_NIEDOWARTOSCIOWANIA = 2.0   # wycena wg wyniku co najmniej 2x wyzsza niz cena...
 MIN_SCORE_NIEDOWARTOSCIOWANEGO = 55.0   # ...u zawodnika wyraznie powyzej przecietnej
 PROG_SZYBKIEGO_ROZWOJU = 5.0     # wzrost SCORE wzgledem poprzedniego sezonu (historia zapisow)...
@@ -87,11 +86,6 @@ def wzbogac(pula, data_gry=None, horyzont_lat=3):
     if 'Klauzula' in pula.columns:
         # klauzula odstepnego obowiazujaca wobec mojego klubu nie wyzsza niz wartosc - klub nie moze odmowic
         znaczniki["klauzula ≤ wartość"] = (pula['Klauzula'] > 0) & (pula['Klauzula'] <= wartosc) & ~wolny
-    if 'Zmiana wartości' in pula.columns:
-        # prognoza wartosci za 2 lata co najmniej 1,3 x obecna u dobrego zawodnika - kupic teraz, zanim zdrozeje
-        from fm_moneyball.wycena import MIN_SCORE_WZROSTU, PROG_WZROSTU_WARTOSCI
-        znaczniki["kup teraz"] = ((pula['Zmiana wartości'] >= PROG_WZROSTU_WARTOSCI)
-                                  & (pula['SCORE'] >= MIN_SCORE_WZROSTU) & ~wolny)
     okazje = pd.Series("", index=pula.index, dtype=object)
     for znacznik, maska in znaczniki.items():
         maska = maska.fillna(False).astype(bool)
@@ -285,7 +279,7 @@ _FORMATY = {'SCORE': 'score', 'Percentyl': 'pasek', 'Wiek': 'int', 'Minuty': 'in
             'Ocena na pozycji': 'int', 'Strata piłek na podanie': 'dec2', 'Asysty/90': 'dec2', 'Kartki/90': 'dec2',
             'Błędy prowadzące do gola/90': 'dec2', 'Prognoza SCORE': 'int',
             'Niedowartościowanie': 'mnoznik', 'Wycena wg wyniku': 'eur', 'Δ SCORE': 'zmiana',
-            'Ocena roli': 'dec1', 'Ocena roli bez piłki': 'dec1', 'Klauzula': 'eur', 'Wartość za 2 lata': 'eur', 'Zmiana wartości': 'mnoznik'}
+            'Ocena roli': 'dec1', 'Ocena roli bez piłki': 'dec1', 'Klauzula': 'eur'}
 # Kolumny prezentowane z pol liczbowych (sortowanie po liczbie, nie po tekscie)
 _POLA = {'Cena': ('Wartość_Numeryczna', 'eur'), 'Płaca': ('Zarobki_Numeryczne', 'eur_tyg'),
          'Wygasa': ('Wygasa_Data', 'data'), 'Koszt (3 lata)': ('Koszt', 'eur')}
@@ -295,8 +289,7 @@ _TEKSTOWE = {'Piłkarz', 'Klub', 'Liga', 'Pozycja', 'Kraj', 'Preferowana noga', 
 _NAGLOWKI = {'Kraj': 'Narodowość', 'Pozycja': 'Pozycje', 'Δ SCORE': 'Δ SCORE'}
 # Kolumny Moneyball (z wzbogac), nie sa statystykami meczowymi
 _MONEYBALL = {'Koszt (3 lata)', 'Okazje', 'Ocena na pozycji', 'Wycena wg wyniku',
-              'Niedowartościowanie', 'Δ SCORE', 'Prognoza SCORE', 'Ocena roli', 'Rola FM', 'Ocena roli bez piłki', 'Rola bez piłki', 'Klauzula', 'HG',
-              'Wartość za 2 lata', 'Zmiana wartości'}
+              'Niedowartościowanie', 'Δ SCORE', 'Prognoza SCORE', 'Ocena roli', 'Rola FM', 'Ocena roli bez piłki', 'Rola bez piłki', 'Klauzula', 'HG'}
 
 
 def _wstaw_po(lista, nowy, po):
@@ -329,10 +322,6 @@ def kolumny_tabeli(pozycja, pula):
     if 'Niedowartościowanie' in pula.columns and pula['Niedowartościowanie'].notna().any():
         _wstaw_po(nazwy, 'Wycena wg wyniku', 'Cena')
         _wstaw_po(nazwy, 'Niedowartościowanie', 'Wycena wg wyniku')
-    # prognoza wartosci za 2 lata (model wyceny: wiek + 2 i typowy rozwoj w tym wieku)
-    if 'Wartość za 2 lata' in pula.columns and pula['Wartość za 2 lata'].notna().any():
-        _wstaw_po(nazwy, 'Wartość za 2 lata', 'Niedowartościowanie' if 'Niedowartościowanie' in nazwy else 'Cena')
-        _wstaw_po(nazwy, 'Zmiana wartości', 'Wartość za 2 lata')
     # funkcje FM (zapis gry): ocena w roli z atrybutow, klauzula, home-grown
     if 'Ocena roli' in pula.columns and pula['Ocena roli'].notna().any():
         _wstaw_po(nazwy, 'Rola FM', 'Prognoza SCORE' if 'Prognoza SCORE' in nazwy else 'Percentyl')
@@ -396,15 +385,15 @@ def do_json(ramka, pola):
 def do_json_tekst(ramka, pola):
     """
     Jak do_json, ale od razu tekst JSON (pandas to_json w C): kilkanascie razy szybciej przy tysiacach wierszy
-    rankingu i bez kodowania wynikow przez FastAPI. NaN i nieskonczonosci -> null, daty -> ISO. Liczby do 10 miejsc
-    po przecinku (wiecej niz potrzeba do wyswietlenia; pelnej precyzji to_json nie daje).
+    rankingu i bez kodowania wynikow przez FastAPI. NaN i nieskonczonosci -> null, daty -> ISO. Liczby do 4 miejsc
+    po przecinku - wiecej niz pokazuje tabela, a odpowiedz rankingu jest o ok. jedna trzecia mniejsza.
     """
     pola = [p for p in dict.fromkeys(pola) if p in ramka.columns]
     wynik = ramka[pola]
     daty = [k for k in pola if pd.api.types.is_datetime64_any_dtype(wynik[k])]
     if daty:
         wynik = wynik.assign(**{k: wynik[k].dt.strftime('%Y-%m-%d') for k in daty})
-    return wynik.to_json(orient='records', force_ascii=False, date_format='iso')
+    return wynik.to_json(orient='records', force_ascii=False, date_format='iso', double_precision=4)
 
 
 POLA_WIERSZA = ['ID', 'UID', 'Piłkarz', 'Klub', 'Klub_UID', 'Liga', 'Kraj', 'Wiek', 'Pozycja', 'Preferowana noga', 'Minuty',
@@ -413,7 +402,7 @@ POLA_WIERSZA = ['ID', 'UID', 'Piłkarz', 'Klub', 'Klub_UID', 'Liga', 'Kraj', 'Wi
                 'Okazje', 'Pareto', 'Kandydat', 'Kandydat z pozycji', 'Ocena na pozycji',
                 'Wycena wg wyniku', 'Niedowartościowanie', 'Kontuzje_2_lata', 'Δ SCORE', 'Δ percentyl',
                 'Δ minut', 'Nowe pozycje', 'Δ_mała_próba', 'U21', 'Wycena_ograniczona', 'Statystyki_niepełne',
-                'Prognoza_wiek', 'Prognoza_regresja', 'Sezon statystyk', 'Rola FM', 'Ocena roli', 'Rola bez piłki', 'Ocena roli bez piłki', 'HG', 'Klauzula', 'Wartość za 2 lata', 'Zmiana wartości', 'Mnożnik_ligi_klubu', 'Udział_poza_ligą_klubu', 'Ligi_gry']
+                'Prognoza_wiek', 'Prognoza_regresja', 'Sezon statystyk', 'Rola FM', 'Ocena roli', 'Rola bez piłki', 'Ocena roli bez piłki', 'HG', 'Klauzula', 'Mnożnik_ligi_klubu', 'Udział_poza_ligą_klubu', 'Ligi_gry']
 
 
 def pola_wiersza(pozycja, pula):
@@ -432,6 +421,25 @@ def kolejnosc_lig(ligi):
 
 
 # --- radar i sobowtor ---------------------------------------------------------------------------
+# Kategorie statystyk na wykresie "pizza" (jak w FM27): pierwsza pasujaca regula wygrywa (kolejnosc wazna:
+# "Bledy prowadzace do gola" to obrona, "Unikniete oczekiwane gole" to bramkarz, a nie wykonczenie)
+KATEGORIE_STATYSTYK = (
+    ("Bramkarz", ("Uniknięte", "obron", "Obrony")),
+    ("Obrona", ("Błędy", "Kartki", "Przechwyt", "odbior", "Odzyskane", "pressing", "główk")),
+    ("Wykończenie", ("gol", "strzał")),
+    ("Kreowanie", ("asyst", "Asyst", "Kluczowe podania", "drybl", "dośrodk", "sytuacje")),
+    ("Podania", ("Podania", "podań", "Strata piłek", "Stracone piłki")),
+)
+
+
+def kategoria_statystyki(nazwa):
+    """Kategoria statystyki do wykresu pizza: Wykończenie, Kreowanie, Podania, Obrona, Bramkarz albo Inne."""
+    for kategoria, fragmenty in KATEGORIE_STATYSTYK:
+        if any(f in nazwa for f in fragmenty):
+            return kategoria
+    return "Inne"
+
+
 def radar(pozycja, pula, ids, inni=None):
     """
     Percentyle statystyk (0-100, odwrocone dla 'mniej = lepiej') wybranych zawodnikow wzgledem puli
@@ -453,7 +461,8 @@ def radar(pozycja, pula, ids, inni=None):
         surowe = [None if pd.isna(wiersz.get(c)) else round(float(wiersz.get(c)), 3) for c in kolumny]
         seria.append({'id': id_, 'pilkarz': wiersz.get('Piłkarz'), 'percentyle': wartosci, 'wartosci': surowe})
     etykiety = [c + " (mniej strat = wyżej)" if c in NIZSZE_LEPSZE else c for c in kolumny]
-    return {'etykiety': etykiety, 'seria': seria}
+    return {'etykiety': etykiety, 'nazwy': kolumny, 'kategorie': [kategoria_statystyki(c) for c in kolumny],
+            'nizsze_lepsze': [c in NIZSZE_LEPSZE for c in kolumny], 'seria': seria}
 
 
 def podobni(pozycja, pula, widoczni_idx, id_, k_baza=5, n=10):

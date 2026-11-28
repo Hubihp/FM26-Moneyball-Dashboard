@@ -26,7 +26,6 @@ import { kluczZawodnika, usePamiec, type WpisListy } from './pamiec';
 
 import Ligi from './komponenty/Ligi';
 import MojaKadra from './komponenty/MojaKadra';
-import Okazje from './komponenty/Okazje';
 import PanelBoczny, { PUSTE_FILTRY, type Ustawienia } from './komponenty/PanelBoczny';
 import PanelZrodla from './komponenty/PanelZrodla';
 
@@ -118,9 +117,6 @@ export default function App() {
   const pozycja = POZYCJE.includes(pozycjaZapisana) ? pozycjaZapisana
     : STARE_POZYCJE[pozycjaZapisana]?.[0] ?? 'Napastnik';
   const [lista, setLista] = usePamiec<WpisListy[]>('fm-lista-zyczen', []);
-  // Wybor w karcie "Okazje": wspolny dla wszystkich pozycji, zapamietany (domyslnie nic nie zaznaczone)
-  const [okazjeWybrane, setOkazjeWybrane] = usePamiec<string[]>('fm-okazje-wybrane', []);
-  const [okazjeBezMojego, setOkazjeBezMojego] = usePamiec('fm-okazje-bez-mojego', true);
   const ulubione = useMemo(() => new Set(lista.map((w) => w.klucz)), [lista]);
   const [ustawieniaZapisane, setUstawienia] = usePamiec<Ustawienia>('fm-ustawienia',
     { k_baza: K_BAZA, ignoruj_mnoznik: false });
@@ -458,7 +454,6 @@ export default function App() {
                 {rankingPozycji?.liczba_kandydatow ? ` + ${rankingPozycji.liczba_kandydatow} kandydatów` : ''}
                 {rankingPozycji ? ')' : ''}
               </Tabs.Tab>
-              <Tabs.Tab value="okazje">Okazje</Tabs.Tab>
               <Tabs.Tab value="lista">Lista życzeń {lista.length ? `(${lista.length})` : ''}</Tabs.Tab>
               {mojKlubUid !== null && mojKlubUid !== undefined && <Tabs.Tab value="kadra">Moja kadra</Tabs.Tab>}
               {mojKlubUid !== null && mojKlubUid !== undefined && <Tabs.Tab value="profil">Profil drużyny</Tabs.Tab>}
@@ -500,21 +495,13 @@ export default function App() {
                     zaznaczeni={wybraniPozycji}
                     naZaznaczenie={zaznacz}
                     kluczUkladu={`ranking|${pozycja}`}
+                    kluczWspolny="ranking"
                     ulubione={ulubione}
                     przelaczUlubione={przelaczUlubione}
                   />
                   </Box>
                 )}
               </Box>
-            </Tabs.Panel>
-            <Tabs.Panel value="okazje" style={{ flex: 1, minHeight: 0 }}>
-              <Karta id="okazje" {...stanKart}>{meta.data && (
-                <Okazje zapytanie={zapytanieOpoznione} okazje={meta.data.okazje} wersja={wersja} mojKlubUid={mojKlubUid}
-                  naWybor={otworzKarte} ulubione={ulubione} przelaczUlubione={przelaczUlubione}
-                  wybrane={okazjeWybrane} setWybrane={setOkazjeWybrane}
-                  pominMoj={okazjeBezMojego} setPominMoj={setOkazjeBezMojego}
-                  zaznaczeni={wybraniPozycji} naZaznaczenie={zaznacz} />
-              )}</Karta>
             </Tabs.Panel>
             <Tabs.Panel value="lista" style={{ flex: 1, minHeight: 0 }}>
               <Karta id="lista" {...stanKart}>{(

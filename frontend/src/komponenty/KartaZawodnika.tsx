@@ -8,7 +8,7 @@ import HistoriaZawodnika from './HistoriaZawodnika';
 import NaTleMojego from './NaTleMojego';
 import RozbicieWyniku from './RozbicieWyniku';
 import { useMenuZawodnika } from './MenuZawodnika';
-import Wykres from './Wykres';
+import Pizza from './Pizza';
 
 type Props = {
   id: string | null;
@@ -186,13 +186,6 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
             {w['Kontuzje_2_lata'] !== undefined ? (
               <Pole etykieta="Kontuzje (2 lata)" wartosc={formatuj(w['Kontuzje_2_lata'], 'int')} />
             ) : null}
-            {typeof w['Wartość za 2 lata'] === 'number' ? (
-              <Tooltip multiline w={330} label={'Obecna wartość × zmiana wyceny modelu po 2 latach: wiek o 2 lata wyższy '
-                + 'i SCORE zmieniony o typowy rozwój w tym wieku (krzywa wieku z historii kariery), przy tym samym '
-                + 'kontrakcie. Młodzi zwykle zyskują, starsi tracą.'}>
-                <div><Pole etykieta="Wartość za 2 lata" wartosc={`${eur(w['Wartość za 2 lata'] as number)} (${formatuj(w['Zmiana wartości'], 'mnoznik')})`} /></div>
-              </Tooltip>
-            ) : null}
             {typeof w['Prognoza SCORE'] === 'number' ? (
               <Tooltip multiline w={330} label={`Wiek ${formatuj(w['Wiek'], 'int')} → ${zmiana(w['Prognoza_wiek'])} pkt `
                 + `(krzywa wieku); powrót w stronę średniej pozycji ${zmiana(w['Prognoza_regresja'])} pkt (część wyniku `
@@ -239,21 +232,8 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
           <Title order={5}>Profil statystyk (percentyl w pozycji)</Title>
           {radar.isLoading && <Loader size="sm" />}
           {seria && radar.data && (
-            <Wykres
-              wysokosc={380}
-              opcje={{
-                tooltip: {},
-                radar: {
-                  indicator: radar.data.etykiety.map((e) => ({ name: e.replace('/90', '/90\n'), max: 100 })),
-                  radius: '62%',
-                  axisName: { fontSize: 10 },
-                },
-                series: [{
-                  type: 'radar',
-                  data: [{ value: seria.percentyle, name: String(w['Piłkarz'] ?? id), areaStyle: { opacity: 0.35 } }],
-                }],
-              }}
-            />
+            <Pizza etykiety={radar.data.nazwy ?? radar.data.etykiety} kategorie={radar.data.kategorie}
+              serie={[{ nazwa: String(w['Piłkarz'] ?? id), percentyle: seria.percentyle, wartosci: seria.wartosci }]} />
           )}
 
           <Title order={5}>Podobni zawodnicy (spośród widocznych w tabeli)</Title>

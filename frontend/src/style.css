@@ -268,3 +268,42 @@ body {
 /* wiersze list (np. zawodnicy obok tablicy taktycznej): to samo zielone podswietlenie co wiersze tabel */
 .wiersz-listy { background: var(--mantine-color-dark-6); transition: background 80ms; }
 .wiersz-listy:hover { background: rgba(18, 184, 134, 0.16); }
+
+/* Wyskakujace elementy AG Grid (dymki naglowkow, okna filtrow) przy powiekszeniu: siatka liczy ich pozycje
+   i granice z kursora i prostokatow elementow w pikselach ekranu, a CSS zoom na <html> mnozyl je jeszcze raz -
+   przy 150% dymek uciekal w prawo i w dol, przy 80% w lewo. Dlatego trafiaja do osobnej warstwy na caly ekran
+   (popupParent w TabelaRankingu) z odwrotnym powiekszeniem: pozycje i granice sa w pikselach ekranu, a tresc
+   wraca do skali interfejsu - okna filtrow przez zoom dzieci, dymki (sam tekst) przez czcionke i odstepy. */
+.warstwa-ag {
+  position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 400; pointer-events: none;
+  zoom: calc(1 / var(--skala, 1));
+}
+.warstwa-ag .ag-popup-child { pointer-events: auto; }
+.warstwa-ag .ag-popup-child:not(.ag-tooltip) > * { zoom: var(--skala, 1); }
+.warstwa-ag .ag-tooltip {
+  font-size: calc(13px * var(--skala, 1));
+  padding: calc(6px * var(--skala, 1)) calc(10px * var(--skala, 1));
+  max-width: calc(320px * var(--skala, 1));
+}
+
+/* Panel filtrow: jednolity wyglad (PanelBoczny.tsx). Etykieta nad kazda kontrolka (jak w polach Mantine),
+   suwaki i przelaczniki w ramce o wysokosci, obramowaniu i tle pola tekstowego (rozmiar sm = 36 px). */
+.panel-filtrow .mantine-InputWrapper-label,
+.panel-filtrow .etykieta-panelu { margin-bottom: 4px; }
+.panel-filtrow .mantine-InputWrapper-label { font-size: var(--mantine-font-size-sm); font-weight: 500; }
+.pole-panelu {
+  display: flex; align-items: center; box-sizing: border-box; width: 100%;
+  min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--mantine-color-dark-4); border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+}
+.pole-przelacznika { justify-content: space-between; gap: 10px; cursor: pointer; }
+.pole-przelacznika:hover { border-color: var(--mantine-color-dark-3); }
+.pole-suwaka { padding: 0 14px; }
+.pole-suwaka > * { flex: 1; }
+.panel-filtrow .mantine-Accordion-item {
+  border: 1px solid var(--mantine-color-dark-4); border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+}
+.panel-filtrow .mantine-Accordion-control { min-height: 36px; padding: 0 12px; border-radius: var(--mantine-radius-sm); }
+.panel-filtrow .mantine-Accordion-label { padding: 6px 0; font-size: var(--mantine-font-size-sm); font-weight: 500; }

@@ -65,6 +65,38 @@ function Podpowiedz({ opis, children }: { opis: ReactNode; children: ReactNode }
   );
 }
 
+// Jednolity wyglad pol panelu (style.css: .pole-panelu): etykieta nad kazda kontrolka, suwaki i przelaczniki
+// w ramce o wysokosci, obramowaniu i odstepach pola tekstowego - wszystkie filtry wygladaja tak samo.
+function Etykieta({ children, wartosc }: { children: ReactNode; wartosc?: ReactNode }) {
+  return (
+    <Group justify="space-between" gap={6} wrap="nowrap" className="etykieta-panelu">
+      <Text size="sm" fw={500}>{children}</Text>
+      {wartosc !== undefined && <Text size="sm" c="dimmed" ta="right">{wartosc}</Text>}
+    </Group>
+  );
+}
+
+function Przelacznik({ etykieta, checked, onChange }: { etykieta: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="pole-panelu pole-przelacznika">
+      <Text size="sm" component="span">{etykieta}</Text>
+      <Switch checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} aria-label={etykieta} />
+    </label>
+  );
+}
+
+function Suwak({ children }: { children: ReactNode }) {
+  return <div className="pole-panelu pole-suwaka">{children}</div>;
+}
+
+const OPISY_OKAZJI: Record<string, string> = {
+  'niedowartościowany': 'gra jak zawodnik co najmniej 2 razy droższy (SCORE ≥ 55)',
+  'kontrakt ≤ 6 mies.': 'może podpisać przedkontrakt z klubem zagranicznym',
+  'kontrakt ≤ 12 mies.': 'klub sprzeda taniej, zanim straci go za darmo',
+  'szybki rozwój': 'do 23 lat, SCORE wyższy o co najmniej 5 niż w poprzednim sezonie (z historii zapisów)',
+  'klauzula ≤ wartość': 'klauzula odstępnego wobec Twojego klubu nie wyższa niż wartość - klub nie może odmówić',
+};
+
 const ROK_SEZONU = (iso: string | null | undefined) => {
   const d = iso ? new Date(iso) : new Date();
   return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
@@ -97,7 +129,7 @@ export default function PanelBoczny(p: Props) {
 
   return (
     <ScrollArea h="100%" type="auto" offsetScrollbars>
-      <Stack gap="sm" pb="xl">
+      <Stack gap="md" pb="xl" className="panel-filtrow">
         <Boisko pozycja={p.pozycja} liczby={p.liczby} naWybor={p.setPozycja} />
 
         {p.sezonStatystyk !== null && (() => {
@@ -147,10 +179,14 @@ export default function PanelBoczny(p: Props) {
           {filtry.kandydaci_z.length > 0 && (
             <>
               <Podpowiedz opis="Kandydaci z innych pozycji z SCORE niższym niż ten próg są ukryci (ich wynik jest liczony według kryteriów wybranej pozycji).">
-                <Text size="xs" mt={6}>Minimalny SCORE kandydata: {filtry.min_score_kandydata}</Text>
+                <div style={{ marginTop: 8 }}>
+                  <Etykieta wartosc={filtry.min_score_kandydata}>Minimalny SCORE kandydata</Etykieta>
+                  <Suwak>
+                    <Slider min={40} max={80} step={1} label={null} value={filtry.min_score_kandydata}
+                      onChange={(v) => zmien('min_score_kandydata', v)} />
+                  </Suwak>
+                </div>
               </Podpowiedz>
-              <Slider min={40} max={80} step={1} label={null} value={filtry.min_score_kandydata}
-                onChange={(v) => zmien('min_score_kandydata', v)} />
             </>
           )}
         </div>
@@ -163,24 +199,30 @@ export default function PanelBoczny(p: Props) {
         {meta?.wiek && (
           <div>
             <Podpowiedz opis="Zakres wieku zawodników. Wspólny dla wszystkich pozycji; suwak pokazuje zakres wieku w tej pozycji.">
-              <Text size="sm" fw={500}>Wiek: {(wiek ?? meta.wiek).join(' – ')}</Text>
+              <Etykieta wartosc={(wiek ?? meta.wiek).join(' – ')}>Wiek</Etykieta>
             </Podpowiedz>
-            <RangeSlider min={meta.wiek[0]} max={meta.wiek[1]} minRange={0} value={wiek ?? meta.wiek}
-              onChange={(v) => zmien('wiek', v)} label={null} />
+            <Suwak>
+              <RangeSlider min={meta.wiek[0]} max={meta.wiek[1]} minRange={0} value={wiek ?? meta.wiek}
+                onChange={(v) => zmien('wiek', v)} label={null} />
+            </Suwak>
           </div>
         )}
 
         {cenaMax > 0 && (
           <div>
             <Podpowiedz opis="Zakres wartości transferowej z zapisu gry. Suwak ma skalę pierwiastkową - więcej precyzji przy niższych kwotach.">
-              <Text size="sm" fw={500}>Cena: {eur(cena[0] ?? 0)} – {eur(cena[1] ?? cenaMax)}</Text>
+              <Etykieta wartosc={`${eur(cena[0] ?? 0)} – ${eur(cena[1] ?? cenaMax)}`}>Cena</Etykieta>
             </Podpowiedz>
-            <RangeSlider min={0} max={100} step={0.5} label={null}
-              value={[doSuwaka(cena[0] ?? 0, cenaMax), doSuwaka(cena[1] ?? cenaMax, cenaMax)]}
-              onChange={([a, b]) => zmien('cena', a <= 0 && b >= 100 ? null : [zSuwaka(a, cenaMax), b >= 100 ? null : zSuwaka(b, cenaMax)])} />
+            <Suwak>
+              <RangeSlider min={0} max={100} step={0.5} label={null}
+                value={[doSuwaka(cena[0] ?? 0, cenaMax), doSuwaka(cena[1] ?? cenaMax, cenaMax)]}
+                onChange={([a, b]) => zmien('cena', a <= 0 && b >= 100 ? null : [zSuwaka(a, cenaMax), b >= 100 ? null : zSuwaka(b, cenaMax)])} />
+            </Suwak>
             <Podpowiedz opis="Zawodnicy bez wartości transferowej (np. „nie na sprzedaż”) - włączone: zostają mimo filtra ceny; wyłączone: są ukryci.">
-              <Switch mt={6} label="Uwzględnij zawodników bez ceny" checked={filtry.bez_ceny}
-                onChange={(e) => zmien('bez_ceny', e.currentTarget.checked)} />
+              <div style={{ marginTop: 8 }}>
+                <Przelacznik etykieta="Także zawodnicy bez ceny" checked={filtry.bez_ceny}
+                  onChange={(v) => zmien('bez_ceny', v)} />
+              </div>
             </Podpowiedz>
           </div>
         )}
@@ -188,12 +230,14 @@ export default function PanelBoczny(p: Props) {
         {pensjaMax > 0 && (
           <div>
             <Podpowiedz opis="Zakres obecnej pensji tygodniowej zawodnika. Zawodnicy bez pensji w danych zostają.">
-              <Text size="sm" fw={500}>Pensja (tyg.): {eur(pensja[0] ?? 0)} – {eur(pensja[1] ?? pensjaMax)}</Text>
+              <Etykieta wartosc={`${eur(pensja[0] ?? 0)} – ${eur(pensja[1] ?? pensjaMax)}`}>Pensja (tyg.)</Etykieta>
             </Podpowiedz>
-            <RangeSlider min={0} max={100} step={0.5} label={null}
-              value={[doSuwaka(pensja[0] ?? 0, pensjaMax), doSuwaka(pensja[1] ?? pensjaMax, pensjaMax)]}
-              onChange={([a, b]) => zmien('pensja', a <= 0 && b >= 100 ? null
-                : [zSuwaka(a, pensjaMax, 1000), b >= 100 ? null : zSuwaka(b, pensjaMax, 1000)])} />
+            <Suwak>
+              <RangeSlider min={0} max={100} step={0.5} label={null}
+                value={[doSuwaka(pensja[0] ?? 0, pensjaMax), doSuwaka(pensja[1] ?? pensjaMax, pensjaMax)]}
+                onChange={([a, b]) => zmien('pensja', a <= 0 && b >= 100 ? null
+                  : [zSuwaka(a, pensjaMax, 1000), b >= 100 ? null : zSuwaka(b, pensjaMax, 1000)])} />
+            </Suwak>
           </div>
         )}
 
@@ -208,6 +252,25 @@ export default function PanelBoczny(p: Props) {
               { value: '18', label: 'w ciągu 18 mies.' },
             ]} />
           </Podpowiedz>
+        )}
+
+        {(meta?.okazje ?? []).length > 0 && (
+          <div>
+            <Podpowiedz opis={<>
+              Zawodnicy z wybranymi znacznikami w kolumnie „Okazje” (wystarczy jeden z wybranych). Puste pole = bez
+              filtra.<br />
+              {(meta?.okazje ?? []).map((o) => <span key={o}><b>{o}</b>: {OPISY_OKAZJI[o] ?? ''}<br /></span>)}
+            </>}>
+              <MultiSelect label="Okazje transferowe" placeholder="Dowolne" clearable data={meta?.okazje ?? []}
+                value={filtry.okazje} onChange={(v) => zmien('okazje', v)} />
+            </Podpowiedz>
+            <Podpowiedz opis="Tylko zawodnicy, którzy mają jakąkolwiek okazję w kolumnie „Okazje” (gdy powyżej nic nie wybrano).">
+              <div style={{ marginTop: 8 }}>
+                <Przelacznik etykieta="Tylko zawodnicy z okazją" checked={!!filtry.tylko_z_okazja}
+                  onChange={(v) => zmien('tylko_z_okazja', v)} />
+              </div>
+            </Podpowiedz>
+          </div>
         )}
 
         <Podpowiedz opis="Wycena wg wyniku / cena: ×2 = zawodnik gra jak typowy zawodnik dwa razy droższy (o tym samym wieku i kontrakcie). Ukrywa zawodników poniżej progu i bez ceny.">
@@ -278,8 +341,10 @@ export default function PanelBoczny(p: Props) {
             </Podpowiedz>
             <Podpowiedz
               opis="Testy silnika meczowego społeczności FM-Arena: najwięcej punktów daje szybkość i przyspieszenie, potem skoczność, zwinność i drybling. Włączone - te atrybuty mają większą wagę w ocenie roli (bez bramkarzy).">
-              <Switch mt={6} label="Wagi atrybutów wg testów silnika" checked={filtry.silnik_fm}
-                onChange={(e) => zmien('silnik_fm', e.currentTarget.checked)} />
+              <div style={{ marginTop: 8 }}>
+                <Przelacznik etykieta="Wagi wg testów silnika" checked={filtry.silnik_fm}
+                  onChange={(v) => zmien('silnik_fm', v)} />
+              </div>
             </Podpowiedz>
           </div>
         )}
@@ -297,13 +362,18 @@ export default function PanelBoczny(p: Props) {
 
         {p.maMojKlub && (
           <Podpowiedz opis="Ukrywa zawodników Twojego klubu - zostają tylko kandydaci do kupienia.">
-            <Switch label="Pomiń mój klub" checked={filtry.bez_mojego_klubu}
-              onChange={(e) => zmien('bez_mojego_klubu', e.currentTarget.checked)} />
+            <Przelacznik etykieta="Pomiń mój klub" checked={filtry.bez_mojego_klubu}
+              onChange={(v) => zmien('bez_mojego_klubu', v)} />
           </Podpowiedz>
         )}
 
-        <Podpowiedz opis="Przywraca wszystkie filtry panelu i filtry kolumn tabeli do ustawień domyślnych (sezon statystyk i wagi zostają).">
-          <Button variant="subtle" fullWidth onClick={() => setFiltry(PUSTE_FILTRY)}>Wyczyść filtry</Button>
+        <Podpowiedz opis="Wyłącza korektę siły ligi w SCORE - zawodnicy są porównywani tak, jakby wszyscy grali w tej samej lidze. Działa we wszystkich zakładkach.">
+          <Przelacznik etykieta="Ignoruj mnożnik ligowy" checked={p.ustawienia.ignoruj_mnoznik}
+            onChange={(v) => p.setUstawienia({ ...p.ustawienia, ignoruj_mnoznik: v })} />
+        </Podpowiedz>
+
+        <Podpowiedz opis="Przywraca wszystkie filtry panelu i filtry kolumn tabeli do ustawień domyślnych (sezon statystyk, wagi i mnożnik ligowy zostają).">
+          <Button variant="default" fullWidth onClick={() => setFiltry(PUSTE_FILTRY)}>Wyczyść filtry</Button>
         </Podpowiedz>
 
         <Accordion variant="separated" multiple defaultValue={[]}>
@@ -344,17 +414,6 @@ export default function PanelBoczny(p: Props) {
                   </div>
                 ))}
                 <Button variant="subtle" onClick={() => p.setWagi(null)}>Przywróć domyślne wagi</Button>
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
-          <Accordion.Item value="model">
-            <Accordion.Control>Ustawienia wyniku</Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="sm">
-                <Podpowiedz opis="Wyłącza korektę siły ligi w SCORE - zawodnicy są porównywani tak, jakby wszyscy grali w tej samej lidze.">
-                  <Switch label="Ignoruj mnożnik ligowy" checked={p.ustawienia.ignoruj_mnoznik}
-                    onChange={(e) => p.setUstawienia({ ...p.ustawienia, ignoruj_mnoznik: e.currentTarget.checked })} />
-                </Podpowiedz>
               </Stack>
             </Accordion.Panel>
           </Accordion.Item>

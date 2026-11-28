@@ -40,7 +40,7 @@ def test_okazje():
     assert "kontrakt ≤ 6 mies." not in okazje[2] and "kontrakt ≤ 12 mies." in okazje[2]
     assert okazje[1] == "" and okazje[3] == "" and okazje[4] == ""     # bez "wolny agent" i "talent bez minut"
     assert set(analiza.OKAZJE) == {"niedowartościowany", "kontrakt ≤ 6 mies.", "kontrakt ≤ 12 mies.", "szybki rozwój",
-                                  "klauzula ≤ wartość", "kup teraz"}
+                                  "klauzula ≤ wartość"}
     f = analiza.Filtry(okazje=["kontrakt ≤ 6 mies."], bez_ceny=True)
     assert list(analiza.filtruj(analiza.wzbogac(_pula(), DZIS), f, DZIS)['Piłkarz']) == ["Tani"]
 
@@ -147,3 +147,13 @@ def test_prog_minut_automatyczny_wg_ligi():
     widoczni = filtruj(pula, Filtry(min_minut=None))
     assert len(widoczni[widoczni.Liga == "E"]) > len(pula[(pula.Liga == "E") & (pula.Minuty >= progi.iloc[25])])
     assert len(filtruj(pula, Filtry(min_minut=0))) == 40
+
+
+def test_kategorie_statystyk_pizzy():
+    k = analiza.kategoria_statystyki
+    assert k("Błędy prowadzące do gola/90") == "Obrona" and k("Uniknięte oczekiwane gole/90") == "Bramkarz"
+    assert k("Oczekiwane gole bez karnych/90") == "Wykończenie" and k("Celność strzałów (%)") == "Wykończenie"
+    assert k("Kluczowe podania z gry/90") == "Kreowanie" and k("Oczekiwane asysty/90") == "Kreowanie"
+    assert k("Celność podań (%)") == "Podania" and k("Próby podań/90") == "Podania"
+    assert k("Obrony chwytem (%)") == "Bramkarz" and k("Udane odbiory/90") == "Obrona"
+    assert k("Sprinty/90") == "Inne"

@@ -282,6 +282,9 @@ export type RozbicieWyniku = { start: number; skladniki: SkladnikWyniku[]; liga:
 
 export type Radar = {
   etykiety: string[];
+  nazwy?: string[];                // nazwy statystyk (bez dopisku "mniej strat = wyzej")
+  kategorie?: string[];            // Wykończenie / Kreowanie / Podania / Obrona / Bramkarz / Inne (wykres pizza)
+  nizsze_lepsze?: boolean[];
   seria: { id: string; pilkarz: string | null; percentyle: number[]; wartosci: (number | null)[] }[];
 };
 

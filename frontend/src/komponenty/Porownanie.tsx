@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api, type Wiersz, type ZapytanieRankingu } from '../api';
 import HistoriaPorownania from './HistoriaPorownania';
-import Wykres from './Wykres';
+import Pizza from './Pizza';
 import { useMenuZawodnika } from './MenuZawodnika';
 
 type Props = {
@@ -56,22 +56,8 @@ export default function Porownanie({ pozycja, wersja, wiersze, wybrani, setWybra
       {radar.isLoading && <Loader />}
       {radar.data && radar.data.seria.length > 0 && (
         <>
-          <Wykres
-            wysokosc={520}
-            opcje={{
-              tooltip: {},
-              legend: { bottom: 0, type: 'scroll' },
-              radar: {
-                indicator: radar.data.etykiety.map((e) => ({ name: e.replace('/90', '/90\n'), max: 100 })),
-                radius: '65%',
-                axisName: { fontSize: 11 },
-              },
-              series: [{
-                type: 'radar',
-                data: radar.data.seria.map((s) => ({ value: s.percentyle, name: nazwa(s.id), areaStyle: { opacity: 0.2 } })),
-              }],
-            }}
-          />
+          <Pizza etykiety={radar.data.nazwy ?? radar.data.etykiety} kategorie={radar.data.kategorie} maksSzerokosc={760}
+            serie={radar.data.seria.map((s) => ({ nazwa: nazwa(s.id), percentyle: s.percentyle, wartosci: s.wartosci }))} />
           <Text size="sm" c="dimmed">Percentyl w pozycji {pozycja} (100 = najlepszy w puli). Przy stratach piłki liczy się odwrotnie: mniej strat daje wyższy percentyl. W tabeli zielony = najlepsza wartość wśród porównywanych, czerwony = najgorsza.</Text>
           <Table striped>
             <Table.Thead>

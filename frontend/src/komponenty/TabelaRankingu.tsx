@@ -83,8 +83,11 @@ type Props = {
   // lista zyczen: klucze zawodnikow z gwiazdka i przelaczanie gwiazdki
   ulubione?: Set<string>;
   przelaczUlubione?: (wiersz: Wiersz) => void;
-  // klucz zapamietanego ukladu (sortowanie, kolejnosc, szerokosc, ukryte kolumny), np. "ranking|Napastnik"
+  // klucz zapamietanego ukladu (kolejnosc, szerokosc, ukryte kolumny), np. "ranking|Napastnik"
   kluczUkladu?: string;
+  // klucz ukladu wspolnego dla wszystkich pozycji: kolejnosc i widocznosc kolumn ogolnych (nie statystyk), np.
+  // "ranking" - przesuniecie albo ukrycie np. "Wiek" na LO dziala tez na SO; statystyki zostaja osobne dla pozycji
+  kluczWspolny?: string;
   // tabela bez zawodnikow (np. wyszukiwarka personelu): bez karty zawodnika i jego menu pod prawym przyciskiem
   bezMenuZawodnika?: boolean;
 };
@@ -99,22 +102,34 @@ const PREFIKS_SZEROKOSCI = 'fm-szerokosci|';
 const BEZ_DOPASOWANIA = new Set(['gwiazdka', 'ag-Grid-SelectionColumn', 'Percentyl']);
 const MIN_SZEROKOSCI = 56;
 const MAKS_SZEROKOSCI = 340;
-const MAKS_WIERSZY_POMIARU = 1500;
+const MAKS_WIERSZY_POMIARU = 5000;
 let plotno: CanvasRenderingContext2D | null = null;
 // krój czcionki faktycznie uzytej w komorkach tabeli (Inter albo czcionka systemowa, gdy Intera nie ma)
 const kroj = () => {
   const komorka = document.querySelector('.ag-cell');
   return komorka ? getComputedStyle(komorka).fontFamily : 'system-ui, sans-serif';
 };
-function szerokoscTekstu(tekst: string, pogrubiony = false, rozmiar = CZCIONKA_TABELI): number {
+function miernik(rodzina: string) {
   plotno ??= document.createElement('canvas').getContext('2d');
-  if (!plotno) return tekst.length * 8;
-  plotno.font = `${pogrubiony ? 600 : 400} ${rozmiar}px ${kroj()}`;
-  return plotno.measureText(tekst).width;
+  let ustawiona = '';
+  return (tekst: string, pogrubiony = false, rozmiar = CZCIONKA_TABELI): number => {
+    if (!plotno) return tekst.length * 8;
+    const czcionka = `${pogrubiony ? 600 : 400} ${rozmiar}px ${rodzina}`;
+    if (czcionka !== ustawiona) {
+      plotno.font = czcionka;
+      ustawiona = czcionka;
+    }
+    return plotno.measureText(tekst).width;
+  };
 }
+// Ile najdluzszych (w znakach) wartosci kolumny mierzyc czcionka: szerokosc tekstu prawie zawsze rosnie z liczba
+// znakow, a pomiar kazdej komorki (tysiace wierszy x kilkadziesiat kolumn) blokowal strone przy kazdej zmianie filtra
+const KANDYDATOW_POMIARU = 6;
 function szerokosciZTresci(api: GridApi<Wiersz>, reczne: Record<string, number>) {
   const kolumny = (api.getColumns() ?? []).filter((c) => c.isVisible() && !BEZ_DOPASOWANIA.has(c.getColId())
     && !(c.getColId() in reczne));
+  if (!kolumny.length) return [];
+  const szerokosc = miernik(kroj());       // krój odczytany raz na pomiar, nie dla kazdej komorki
   const wiersze: IRowNode<Wiersz>[] = [];
   api.forEachNode((n) => { if (wiersze.length < MAKS_WIERSZY_POMIARU) wiersze.push(n); });
   return kolumny.map((c) => {
@@ -122,14 +137,26 @@ function szerokosciZTresci(api: GridApi<Wiersz>, reczne: Record<string, number>)
     const slowa = naglowek.split(/\s+/);
     // naglowek zawija sie do dwoch wierszy: szerokosc to dluzsze z najdluzszego slowa i polowy calosci
     // + odstepy komorki (i ikona sortowania w kolumnie, po ktorej tabela jest posortowana)
-    const szerNaglowka = Math.max(...slowa.map((w) => szerokoscTekstu(w, true, CZCIONKA_NAGLOWKA)),
-      szerokoscTekstu(naglowek, true, CZCIONKA_NAGLOWKA) / 2) + (c.getSort() ? 62 : 40);
+    const szerNaglowka = Math.max(...slowa.map((w) => szerokosc(w, true, CZCIONKA_NAGLOWKA)),
+      szerokosc(naglowek, true, CZCIONKA_NAGLOWKA) / 2) + (c.getSort() ? 62 : 40);
     const pogrubiony = c.getColId() === 'Piłkarz';
-    let szerTresci = 0;
+    // najdluzsze teksty (po liczbie znakow), dopiero one mierzone czcionka
+    const najdluzsze: string[] = [];
+    let prog = 0;
     for (const n of wiersze) {
       const v = api.getCellValue({ rowNode: n, colKey: c, useFormatter: true });
-      if (v !== null && v !== undefined) szerTresci = Math.max(szerTresci, szerokoscTekstu(String(v), pogrubiony));
+      if (v === null || v === undefined) continue;
+      const tekst = String(v);
+      if (tekst.length < prog && najdluzsze.length >= KANDYDATOW_POMIARU) continue;
+      najdluzsze.push(tekst);
+      if (najdluzsze.length > KANDYDATOW_POMIARU * 4) {
+        najdluzsze.sort((a, b) => b.length - a.length);
+        najdluzsze.length = KANDYDATOW_POMIARU;
+        prog = najdluzsze[najdluzsze.length - 1].length;
+      }
     }
+    najdluzsze.sort((a, b) => b.length - a.length);
+    const szerTresci = Math.max(0, ...najdluzsze.slice(0, KANDYDATOW_POMIARU).map((t) => szerokosc(t, pogrubiony)));
     const szer = Math.round(Math.min(MAKS_SZEROKOSCI, Math.max(MIN_SZEROKOSCI, szerNaglowka, szerTresci * 1.04 + 34)));
     return { key: c.getColId(), newWidth: szer };
   });
@@ -141,6 +168,18 @@ const KOLUMNA_ZAZNACZENIA = { pinned: 'left' as const, width: 46, headerTooltip:
 // Bez ikonek filtra i menu w naglowkach (zabieraly miejsce): filtr kolumny otwiera prawy przycisk na naglowku
 const DOMYSLNA_KOLUMNA = { wrapHeaderText: true, autoHeaderHeight: false, width: 120, suppressHeaderFilterButton: true,
   suppressHeaderMenuButton: true };
+
+// Wspolna warstwa wyskakujacych elementow wszystkich tabel (style.css: .warstwa-ag - poprawne przy powiekszeniu)
+function warstwaWyskakujaca(): HTMLElement {
+  let warstwa = document.getElementById('warstwa-ag');
+  if (!warstwa) {
+    warstwa = document.createElement('div');
+    warstwa.id = 'warstwa-ag';
+    warstwa.className = 'warstwa-ag';
+    document.body.appendChild(warstwa);
+  }
+  return warstwa;
+}
 
 function wczytajUklad(klucz: string | undefined): ColumnState[] | null {
   if (!klucz) return null;
@@ -191,7 +230,7 @@ const czyMoj = (w: Wiersz | undefined, uid: number | null | undefined) =>
 const MALA_PROBA_MINUT = 900;
 
 export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, zaznaczeni, naZaznaczenie, ulubione,
-  przelaczUlubione, kluczUkladu, pozycja, filtryKolumn, naFiltryKolumn, fokusId, bezMenuZawodnika }: Props) {
+  przelaczUlubione, kluczUkladu, kluczWspolny, pozycja, filtryKolumn, naFiltryKolumn, fokusId, bezMenuZawodnika }: Props) {
   const siatka = useRef<AgGridReact<Wiersz>>(null);
   const menu = useMenuZawodnika();
 
@@ -249,6 +288,9 @@ export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, 
     const szerokosci = szerokosciZTresci(api, reczne.current);
     if (szerokosci.length) api.setColumnWidths(szerokosci, true, 'api');
   }, []);
+  // kolumny ogolne (nie statystyki): ich kolejnosc i widocznosc sa wspolne dla pozycji (kluczWspolny)
+  const ogolneRef = useRef<Set<string>>(new Set());
+  ogolneRef.current = new Set(kolumny.filter((k) => !k.statystyka).map((k) => k.pole));
   const zapiszUklad = useCallback(() => {
     const api = siatka.current?.api;
     if (!api) return;
@@ -260,23 +302,65 @@ export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, 
     setUkryte((stare) => (stare.join('|') === nowe.join('|') ? stare : nowe));
     if (!kluczUkladu || odtwarzanie.current) return;
     zapisz(PREFIKS_UKLADU + kluczUkladu, JSON.stringify(stan));
-  }, [kluczUkladu]);
+    if (kluczWspolny) {
+      // uklad wspolny: kolumny ogolne w obecnej kolejnosci; kolumny ogolne, ktorych ta pozycja nie ma, zostaja
+      // w zapisie (inne pozycje moga je miec) - na swoim miejscu wzgledem pozostalych
+      const ogolne: ColumnState[] = stan.filter((c) => ogolneRef.current.has(c.colId))
+        .map((c) => ({ colId: c.colId, hide: c.hide, pinned: c.pinned }));
+      const obecne = new Set(ogolne.map((c) => c.colId));
+      const dawne = wczytajUklad(kluczWspolny) ?? [];
+      const wynik: ColumnState[] = [];
+      let i = 0;
+      for (const c of dawne) {
+        if (obecne.has(c.colId)) {
+          if (i < ogolne.length) wynik.push(ogolne[i++]);
+        } else {
+          wynik.push(c);
+        }
+      }
+      while (i < ogolne.length) wynik.push(ogolne[i++]);
+      zapisz(PREFIKS_UKLADU + kluczWspolny, JSON.stringify(wynik));
+    }
+  }, [kluczUkladu, kluczWspolny]);
   const odtworzUklad = useCallback(() => {
     const api = siatka.current?.api;
-    const uklad = wczytajUklad(kluczUkladu);
-    if (!api || !uklad) return;
+    if (!api) return;
+    const zapisany = wczytajUklad(kluczUkladu);
+    const wspolny = kluczWspolny ? wczytajUklad(kluczWspolny) : null;
+    if (!zapisany && !wspolny) return;
+    // kolejnosc i widocznosc pozycji (albo domyslne), potem kolumny ogolne z ukladu wspolnego na miejscach
+    // zajmowanych przez kolumny ogolne - statystyki zostaja tam, gdzie je ustawiono na tej pozycji
+    const biezacy = api.getColumnState();
+    const znane = new Set(biezacy.map((c) => c.colId));
+    let stan: ColumnState[] = (zapisany ?? biezacy).filter((c) => znane.has(c.colId))
+      .map(({ width, sort: _s, sortIndex: _i, ...c }) => (c.colId in reczne.current ? { ...c, width } : c));
+    const wStanie = new Set(stan.map((c) => c.colId));
+    stan = [...stan, ...biezacy.filter((c) => !wStanie.has(c.colId)).map(({ colId, pinned }) => ({ colId, pinned }))];
+    const ogolne = ogolneRef.current;
+    if (wspolny) {
+      const zWspolnego = new Map(wspolny.filter((c) => ogolne.has(c.colId) && znane.has(c.colId)).map((c) => [c.colId, c]));
+      const kolejka = [...zWspolnego.keys(), ...stan.map((c) => c.colId).filter((id) => ogolne.has(id) && !zWspolnego.has(id))];
+      let i = 0;
+      stan = stan.map((c) => {
+        if (!ogolne.has(c.colId)) return c;
+        const id = kolejka[i++];
+        const w = zWspolnego.get(id);
+        const wlasny = stan.find((x) => x.colId === id);
+        return { ...(wlasny ?? { colId: id }), hide: w ? !!w.hide : !!wlasny?.hide };
+      });
+    }
     odtwarzanie.current = true;
-    api.applyColumnState({
-      state: uklad.map(({ width, sort: _s, sortIndex: _i, ...c }) => (c.colId in reczne.current ? { ...c, width } : c)),
-      applyOrder: true });
+    // widocznosc podana jawnie dla kazdej kolumny: nic nie zostaje ukryte "z rozpedu" z innego ukladu
+    api.applyColumnState({ state: stan.map((c) => ({ ...c, hide: !!c.hide })), applyOrder: true });
     odtwarzanie.current = false;
-    setUkryte(uklad.filter((c) => c.hide).map((c) => c.colId));
-  }, [kluczUkladu]);
+    setUkryte(stan.filter((c) => c.hide).map((c) => c.colId));
+  }, [kluczUkladu, kluczWspolny]);
   const przywrocUklad = () => {
     if (kluczUkladu) {
       zapisz(PREFIKS_UKLADU + kluczUkladu, null);
       zapisz(PREFIKS_SZEROKOSCI + kluczUkladu, null);
     }
+    if (kluczWspolny) zapisz(PREFIKS_UKLADU + kluczWspolny, null);
     reczne.current = {};
     siatka.current?.api?.resetColumnState();
     setUkryte([]);
@@ -434,6 +518,19 @@ export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, 
     [kolumny, mojKlubUid, zGwiazdka],
   );
 
+  // Karta ukryta (Activity w App.tsx) nie przekazuje siatce zmian wierszy: np. zawodnik dodany do Listy zyczen
+  // z Rankingu nie pojawial sie po powrocie na Liste. Efekty odpalaja ponownie przy pokazaniu karty - wtedy siatka
+  // dostaje biezace wiersze, jesli ma inne.
+  const wierszeRef = useRef(wiersze);
+  wierszeRef.current = wiersze;
+  const uzgodnijWiersze = useCallback(() => {
+    const api = siatka.current?.api;
+    if (api && !api.isDestroyed() && api.getGridOption('rowData') !== wierszeRef.current) {
+      api.setGridOption('rowData', wierszeRef.current);
+    }
+  }, []);
+  useEffect(uzgodnijWiersze, [wiersze, uzgodnijWiersze]);
+
   // Gwiazdki odswiezane bez przebudowy kolumn (przebudowa skasowalaby wybrane sortowanie)
   const kontekst = useRef<Kontekst>({}).current;
   kontekst.ulubione = ulubione;
@@ -557,8 +654,9 @@ export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, 
         defaultColDef={DOMYSLNA_KOLUMNA}
         animateRows={false}
         tooltipShowDelay={300}
+        popupParent={warstwaWyskakujaca()}
         onNewColumnsLoaded={() => { odtworzUklad(); nalozFiltry(); dopasujSzerokosci(); }}
-        onGridReady={() => { odtworzUklad(); nalozFiltry(); }}
+        onGridReady={() => { uzgodnijWiersze(); odtworzUklad(); nalozFiltry(); }}
         onSortChanged={() => { zapiszUklad(); dopasujSzerokosci(); }}
         onColumnMoved={(e) => e.finished && zapiszUklad()}
         onColumnResized={(e) => {

@@ -38,21 +38,6 @@ def test_podsumowanie_finansow():
     assert p["udzial_plac"] == round(520 / 1200, 3) and p["status_plac"] == "ok"
 
 
-def test_prognoza_wartosci_za_2_lata():
-    import numpy as np
-    import pandas as pd
-
-    from fm_moneyball.wycena import prognoza_wartosci
-    # log(cena) = 10 + 0.05*SCORE - 0.1*wiek (bez kontraktu): +10 SCORE i +2 lata -> exp(0.5 - 0.2)
-    model = {"beta": [10.0, 0.05, -0.1, 0.0, 0.0, 0.0, 0.0], "zakres": {"SCORE": (0, 100), "wiek": (15, 40)}}
-    df = pd.DataFrame({"SCORE": [60.0, 60.0], "Rozwój_wiek_2": [10.0, 0.0], "Wiek": [20, 30],
-                       "Wartość_Numeryczna": [1e6, np.nan]})
-    wynik = prognoza_wartosci(df, model)
-    assert abs(wynik.loc[0, "Zmiana wartości"] - np.exp(0.3)) < 1e-9
-    assert abs(wynik.loc[0, "Wartość za 2 lata"] - 1e6 * np.exp(0.3)) < 1e-3
-    assert np.isnan(wynik.loc[1, "Wartość za 2 lata"])        # bez obecnej wartosci - bez prognozy
-
-
 def test_kandydaci_bez_menedzerow_innych_klubow():
     ludzie = [_osoba(1, 10, "COACH", attacking=50, tactical=50),
               _osoba(2, 20, "MANAGER", attacking=100, tactical=100),      # pierwszy trener innego klubu

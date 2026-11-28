@@ -11,6 +11,7 @@ dlatego nazwy pochodza z mapy `dane/nazwy_rozgrywek.csv` (id rozgrywek w bazie -
 ktora mozna zbudowac automatycznie ze starych eksportow CSV (`zbuduj_mape_nazw_lig`).
 """
 import json
+import logging
 from types import SimpleNamespace
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -28,6 +29,8 @@ from fm_moneyball.parsery import fmt_eur
 from fm_moneyball.schemat import dopelnij_schemat
 from fm_moneyball.taktyka_gry import taktyki_klubu
 from fm_moneyball.stale import MAPOWANIE_NAZW_LIG, POZYCJE, SKROT_POZYCJI_APLIKACJI, kolumna_oceny
+
+log = logging.getLogger("fm_moneyball")
 
 PLIK_NAZW_ROZGRYWEK = KATALOG_DANYCH / "nazwy_rozgrywek.csv"
 PLIK_NAZW_UZYTKOWNIKA = KATALOG_DOMOWY / "nazwy_rozgrywek.csv"
@@ -1006,6 +1009,21 @@ def zapisz_nazwy_rozgrywek(mapa, sciezka=PLIK_NAZW_UZYTKOWNIKA):
 # =============================================================================
 # ODCZYT PLIKU (fmsave)
 # =============================================================================
+def czytaj_czesciowo(zrodlo):
+    """
+    Rekordy z czytnika fmsave do pierwszego bledu -> (lista, opis bledu albo None). Czesc danych jest lepsza
+    niz nic: np. zapis z nowszej wersji gry, w ktorym jeden rekord ma nieznany uklad.
+    """
+    wynik = []
+    try:
+        for rekord in zrodlo():
+            wynik.append(rekord)
+    except Exception as e:
+        log.warning("Odczyt przerwany po %d rekordach: %s", len(wynik), e)
+        return wynik, f"{type(e).__name__}: {e}"
+    return wynik, None
+
+
 def _otworz(sciezka):
     import warnings
 
@@ -1251,11 +1269,17 @@ def wczytaj_zapis(sciezka, opcje=OpcjeZapisu(), nazwy=None, postep=None):
                 taktyki = {}
             try:
                 ligi_rozgrywek = {liga.competition_id: liga.etykieta for liga in liga_klubu.values()}
+                # statystyki druzyn (xG, strzaly) osobno: ich blad nie ukrywa meczow (wyniki sa w terminarzu)
+                statystyki_druzyn, blad = czytaj_czesciowo(zapis.team_match_stats)
+                if blad:
+                    ostrzezenia.append("Nie udało się odczytać wszystkich statystyk meczów (xG, strzały, posiadanie)"
+                                       f" - mecze bez nich mają puste pola ({blad}).")
                 mecze = zbierz_mecze(terminarz if terminarz is not None else list(zapis.fixtures()),
-                                     list(zapis.team_match_stats()), moje_uidy, info.game_date,
+                                     statystyki_druzyn, moje_uidy, info.game_date,
                                      {k.uid: k.nation_id for k in kluby}, ligi_rozgrywek)
             except Exception as e:   # analiza meczow to dodatek
-                ostrzezenia.append(f"Nie udało się odczytać meczów ({type(e).__name__}).")
+                log.exception("Odczyt meczów nie powiódł się")
+                ostrzezenia.append(f"Nie udało się odczytać meczów ({type(e).__name__}: {e}).")
                 mecze = {}
             del terminarz
             etap(4)

@@ -325,7 +325,7 @@ MNOZNIKI_LIG = {
     "Liga Portugal": 0.814,
     "Liga Portugal 2": 0.726,
     "MLS": 0.784,
-    "Serie A": 0.86,
+    "Serie A": 0.867,
     "Serie B": 0.759,
     "Brasileirão Série C": 0.67,
     "Primera A": 0.75,

@@ -39,7 +39,7 @@ export default function ListaZyczen({ lista, setLista, wersja, wagi, ustawienia,
   if (lista.length === 0) {
     return (
       <Alert color="gray" title="Lista życzeń jest pusta">
-        Kliknij gwiazdkę przy zawodniku w rankingu, w okazjach albo w karcie zawodnika, aby dodać go do listy.
+        Kliknij gwiazdkę przy zawodniku w rankingu albo w karcie zawodnika, aby dodać go do listy.
         Lista jest zapamiętywana w tej przeglądarce, także po zamknięciu aplikacji.
       </Alert>
     );
