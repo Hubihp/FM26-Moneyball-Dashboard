@@ -66,7 +66,7 @@ function Podpowiedz({ opis, children }: { opis: ReactNode; children: ReactNode }
 }
 
 // Jednolity wyglad pol panelu (style.css: .pole-panelu): etykieta nad kazda kontrolka, suwaki i przelaczniki
-// w ramce o wysokosci, obramowaniu i odstepach pola tekstowego - wszystkie filtry wygladaja tak samo.
+// bez ramek, w wierszu o wysokosci pola tekstowego - te same odstepy i wyrownanie przy kazdym filtrze.
 function Etykieta({ children, wartosc }: { children: ReactNode; wartosc?: ReactNode }) {
   return (
     <Group justify="space-between" gap={6} wrap="nowrap" className="etykieta-panelu">
@@ -340,7 +340,7 @@ export default function PanelBoczny(p: Props) {
               ].filter((g) => g.items.length)} />
             </Podpowiedz>
             <Podpowiedz
-              opis="Testy silnika meczowego społeczności FM-Arena: najwięcej punktów daje szybkość i przyspieszenie, potem skoczność, zwinność i drybling. Włączone - te atrybuty mają większą wagę w ocenie roli (bez bramkarzy).">
+              opis="Test silnika FM27 (harvestgreen22, sortitoutsi.net): wpływ atrybutu 1→18 na odsetek wygranych. Najwięcej daje szybkość (×2,0 w ocenie roli), przyspieszenie (×1,81), wytrzymałość (×1,73), skoczność (×1,56), potem przewidywanie, siła, pracowitość, koncentracja. Włączone - te atrybuty mają większą wagę w ocenie roli (bez bramkarzy).">
               <div style={{ marginTop: 8 }}>
                 <Przelacznik etykieta="Wagi wg testów silnika" checked={filtry.silnik_fm}
                   onChange={(v) => zmien('silnik_fm', v)} />
@@ -373,7 +373,7 @@ export default function PanelBoczny(p: Props) {
         </Podpowiedz>
 
         <Podpowiedz opis="Przywraca wszystkie filtry panelu i filtry kolumn tabeli do ustawień domyślnych (sezon statystyk, wagi i mnożnik ligowy zostają).">
-          <Button variant="default" fullWidth onClick={() => setFiltry(PUSTE_FILTRY)}>Wyczyść filtry</Button>
+          <Button variant="light" fullWidth onClick={() => setFiltry(PUSTE_FILTRY)}>Wyczyść filtry</Button>
         </Podpowiedz>
 
         <Accordion variant="separated" multiple defaultValue={[]}>

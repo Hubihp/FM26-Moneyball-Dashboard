@@ -232,7 +232,8 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
           <Title order={5}>Profil statystyk (percentyl w pozycji)</Title>
           {radar.isLoading && <Loader size="sm" />}
           {seria && radar.data && (
-            <Pizza etykiety={radar.data.nazwy ?? radar.data.etykiety} kategorie={radar.data.kategorie}
+            <Pizza etykiety={radar.data.nazwy ?? radar.data.etykiety} kategorie={radar.data.kategorie} skalaTekstu={1.3}
+              maksSzerokosc={680}
               serie={[{ nazwa: String(w['Piłkarz'] ?? id), percentyle: seria.percentyle, wartosci: seria.wartosci }]} />
           )}
 

@@ -86,3 +86,11 @@ def test_dane_fm_z_rekordu_zapisu():
     assert d["HG_kraje"] == "137;150" and d["HG_kluby"] == "5"
     assert d["Klauzula_krajowa"] == 2000.0 and d["Klauzula_ogolna"] == 6000.0
     assert d["Klauzula_krajowa_do"] == pd.Timestamp("2028-01-01")
+
+
+def test_wagi_silnika_z_testu_fm27():
+    from fm_moneyball.fm_gra import WAGI_SILNIKA, WPLYW_FM27
+    assert WAGI_SILNIKA["pace"] == 2.0 and WAGI_SILNIKA["acceleration"] == 1.81 and WAGI_SILNIKA["stamina"] == 1.73
+    assert all(WAGI_SILNIKA[a] > WAGI_SILNIKA[b] for a, b in [("jumping_reach", "anticipation"), ("work_rate", "agility")])
+    assert "technique" not in WAGI_SILNIKA and "tackling" not in WAGI_SILNIKA      # wplyw ~0 lub ujemny: bez zmian
+    assert min(WPLYW_FM27.values()) >= 6

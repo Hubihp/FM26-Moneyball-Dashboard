@@ -23,14 +23,17 @@ type Props = {
   kategorie?: string[];
   serie: SeriaPizzy[];         // 1 zawodnik: wycinki w kolorach kategorii; 2-4: slupki w kolorach zawodnikow
   maksSzerokosc?: number;
+  skalaTekstu?: number;        // >1: wieksze napisy (karta zawodnika), kolo odpowiednio mniejsze
 };
 
 const ROZMIAR = 640;           // viewBox (kwadrat); wykres skaluje sie do szerokosci kontenera
 const C = ROZMIAR / 2;
-const R = 196;                 // promien percentyla 100
+const R_BAZOWY = 196;          // promien percentyla 100 (przy skali tekstu 1)
 const R0 = 34;                 // srodek (pusty)
 const PIERSCIEN = 10;          // pierscien kategorii przy porownaniu
 const ODSTEP = 0.012;          // odstep miedzy wycinkami (radiany, z kazdej strony)
+
+let R = R_BAZOWY;
 
 const pkt = (r: number, a: number) => [C + r * Math.cos(a), C + r * Math.sin(a)];
 
@@ -62,8 +65,11 @@ function wiersze(nazwa: string, maks = 18): string[] {
   return out;
 }
 
-export default function Pizza({ etykiety, kategorie, serie, maksSzerokosc = 620 }: Props) {
+export default function Pizza({ etykiety, kategorie, serie, maksSzerokosc = 620, skalaTekstu = 1 }: Props) {
   const [aktywna, setAktywna] = useState<number | null>(null);
+  // wieksze napisy potrzebuja wiecej miejsca na zewnatrz kola
+  R = Math.round(R_BAZOWY - (skalaTekstu - 1) * 90);
+  const f = (rozmiar: number) => rozmiar * skalaTekstu;
   const n = etykiety.length;
   if (!n || !serie.length) return null;
   const kat = (i: number) => kategorie?.[i] ?? 'Inne';
@@ -76,6 +82,48 @@ export default function Pizza({ etykiety, kategorie, serie, maksSzerokosc = 620 
   const rWew = porownanie ? R0 + PIERSCIEN + 3 : R0;
   const promien = (p: number | null) => rWew + ((R - rWew) * Math.max(0, Math.min(100, p ?? 0))) / 100;
   const obecneKategorie = KOLEJNOSC_KATEGORII.filter((k) => kolejnosc.some((i) => kat(i) === k));
+
+  // Etykiety na zewnatrz kola: pozycja z kata wycinka, potem rozsuwanie nachodzacych na siebie (szacowane
+  // prostokaty tekstu) - przy wiekszej czcionce sasiednie etykiety u gory i u dolu kola zachodzily na siebie.
+  const SZER_ZNAKU = 0.56;
+  const etykietyPoz = kolejnosc.map((i, k) => {
+    const nazwa = etykiety[i];
+    const am = start + (k + 0.5) * krok;
+    const cos = Math.cos(am);
+    const sin = Math.sin(am);
+    const kotwica: 'start' | 'middle' | 'end' = Math.abs(cos) < 0.08 ? 'middle' : cos > 0 ? 'start' : 'end';
+    const linie = wiersze(nazwa, Math.round(18 / Math.sqrt(skalaTekstu)) + 2);
+    const tekstWartosci = serie.map((s) => wartoscStatystyki(nazwa, s.wartosci[i])).join('  ')
+      + (porownanie ? '' : ' 100%');
+    const szer = Math.max(tekstWartosci.length * f(15) * SZER_ZNAKU, ...linie.map((l) => l.length * f(11.5) * SZER_ZNAKU));
+    const wys = f(15) + linie.length * f(13);
+    return { i, am, cos, sin, kotwica, linie, szer, wys, r: R + 22 + 4 * skalaTekstu };
+  });
+  const prostokat = (e: (typeof etykietyPoz)[number]) => {
+    const [x, y] = pkt(e.r, e.am);
+    const gora = e.sin < -0.3 ? y - e.linie.length * f(13) - f(13) : y - f(13);
+    const lewo = e.kotwica === 'start' ? x : e.kotwica === 'end' ? x - e.szer : x - e.szer / 2;
+    return { x, y, lewo, prawo: lewo + e.szer, gora, dol: gora + e.wys };
+  };
+  for (let proba = 0; proba < 12; proba++) {
+    let zmiana = false;
+    for (let a = 0; a < etykietyPoz.length; a++) {
+      const b = (a + 1) % etykietyPoz.length;
+      if (a === b) continue;
+      const pa = prostokat(etykietyPoz[a]);
+      const pb = prostokat(etykietyPoz[b]);
+      const M = 6;      // minimalny odstep miedzy etykietami
+      const nachodza = pa.lewo < pb.prawo + M && pb.lewo < pa.prawo + M && pa.gora < pb.dol + M && pb.gora < pa.dol + M;
+      if (nachodza) {
+        // dalej od kola odsuwamy etykiete blizsza pionu (u gory i u dolu brakuje miejsca w poziomie)
+        const ktora = Math.abs(etykietyPoz[a].cos) < Math.abs(etykietyPoz[b].cos) ? a : b;
+        etykietyPoz[ktora].r += 8;
+        zmiana = true;
+      }
+    }
+    if (!zmiana) break;
+  }
+  const poz = new Map(etykietyPoz.map((e) => [e.i, e]));
 
   return (
     <div style={{ width: '100%', maxWidth: maksSzerokosc, margin: '0 auto' }}>
@@ -125,30 +173,27 @@ export default function Pizza({ etykiety, kategorie, serie, maksSzerokosc = 620 
             }
           }
           // etykieta na zewnatrz: wartosci (kolor zawodnika przy porownaniu) i nazwa
-          const am = (a1 + a2) / 2;
-          const [lx, ly] = pkt(R + 26, am);
-          const cos = Math.cos(am);
-          const kotwica = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end';
-          const sin = Math.sin(am);
-          const linie = wiersze(nazwa);
+          const e = poz.get(i)!;
+          const [lx, ly] = pkt(e.r, e.am);
+          const { kotwica, linie } = e;
           // nad kolem (sin < 0) tekst rosnie do gory, pod kolem w dol
-          const yWartosci = sin < -0.3 ? ly - linie.length * 13 : ly;
+          const yWartosci = e.sin < -0.3 ? ly - linie.length * f(13) : ly;
           return (
             <g key={i} opacity={przygaszony ? 0.35 : 1} onMouseEnter={() => setAktywna(i)} onMouseLeave={() => setAktywna(null)}
               style={{ transition: 'opacity 120ms' }}>
               {elementy}
-              <text x={lx} y={yWartosci} textAnchor={kotwica} fontSize={15} fontWeight={700} fill="#f1f3f5">
+              <text x={lx} y={yWartosci} textAnchor={kotwica} fontSize={f(15)} fontWeight={700} fill="#f1f3f5">
                 {serie.map((s, j) => (
                   <tspan key={j} dx={j ? 8 : 0} fill={porownanie ? KOLORY_ZAWODNIKOW[j % KOLORY_ZAWODNIKOW.length] : '#f1f3f5'}>
                     {wartoscStatystyki(nazwa, s.wartosci[i])}
                     {!porownanie && s.percentyle[i] !== null && s.wartosci[i] !== null && (
-                      <tspan fontSize={11} fontWeight={600} fill="#909296" dx={4}>{Math.round(s.percentyle[i]!)}%</tspan>
+                      <tspan fontSize={f(11)} fontWeight={600} fill="#909296" dx={4}>{Math.round(s.percentyle[i]!)}%</tspan>
                     )}
                   </tspan>
                 ))}
               </text>
-              <text x={lx} y={yWartosci + 15} textAnchor={kotwica} fontSize={11.5} fill="#adb5bd">
-                {linie.map((l, j) => <tspan key={j} x={lx} dy={j ? 13 : 0}>{l}</tspan>)}
+              <text x={lx} y={yWartosci + f(15)} textAnchor={kotwica} fontSize={f(11.5)} fill="#adb5bd">
+                {linie.map((l, j) => <tspan key={j} x={lx} dy={j ? f(13) : 0}>{l}</tspan>)}
               </text>
             </g>
           );
@@ -159,7 +204,7 @@ export default function Pizza({ etykiety, kategorie, serie, maksSzerokosc = 620 
         {obecneKategorie.map((k) => (
           <Group key={k} gap={6}>
             <span style={{ width: 11, height: 11, borderRadius: 2, background: KOLORY_KATEGORII[k], display: 'inline-block' }} />
-            <Text size="xs">{k}</Text>
+            <Text size={skalaTekstu > 1 ? 'sm' : 'xs'}>{k}</Text>
           </Group>
         ))}
       </Group>

@@ -291,15 +291,9 @@ body {
 .panel-filtrow .mantine-InputWrapper-label,
 .panel-filtrow .etykieta-panelu { margin-bottom: 4px; }
 .panel-filtrow .mantine-InputWrapper-label { font-size: var(--mantine-font-size-sm); font-weight: 500; }
-.pole-panelu {
-  display: flex; align-items: center; box-sizing: border-box; width: 100%;
-  min-height: 36px; padding: 0 12px;
-  border: 1px solid var(--mantine-color-dark-4); border-radius: var(--mantine-radius-sm);
-  background: var(--mantine-color-dark-6);
-}
+.pole-panelu { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 36px; }
 .pole-przelacznika { justify-content: space-between; gap: 10px; cursor: pointer; }
-.pole-przelacznika:hover { border-color: var(--mantine-color-dark-3); }
-.pole-suwaka { padding: 0 14px; }
+.pole-suwaka { padding: 0 8px; }
 .pole-suwaka > * { flex: 1; }
 .panel-filtrow .mantine-Accordion-item {
   border: 1px solid var(--mantine-color-dark-4); border-radius: var(--mantine-radius-sm);

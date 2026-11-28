@@ -3,6 +3,17 @@
 Opis każdej wersji trafia do wydania na GitHubie i do paska aktualizacji w programie
 (sekcja `## <wersja>`).
 
+## 2.9.1
+
+- Wagi atrybutów wg testów silnika z testu FM27 (harvestgreen22, sortitoutsi.net, ok. 51 tys. meczów): mnożnik
+  = 1 + wpływ atrybutu (1→18 na odsetek wygranych) / wpływ szybkości. Szybkość ×2,0 (było ×1,6), przyspieszenie
+  ×1,81 (×1,6), wytrzymałość ×1,73 (×1,1), skoczność ×1,56 (×1,3), przewidywanie ×1,41 (×1,1), siła ×1,39 (×1,1),
+  zwinność ×1,14 (×1,2), drybling ×1,18 (×1,15). Nowe: pracowitość ×1,37, koncentracja ×1,30, naturalna kondycja
+  ×1,26, równowaga ×1,24, wykończenie ×1,17, strzały z dystansu ×1,16, determinacja ×1,15, gra głową ×1,11.
+- Mnożnik ligowy Serie A bez zmian (0,86) - wycofana zmiana z 2.9.0.
+- Panel filtrów: suwaki i przełączniki bez ramek.
+- Wykres pizza w karcie zawodnika: większe napisy, etykiety nie nachodzą na siebie.
+
 ## 2.9.0
 
 - Układ tabeli rankingu: kolejność i widoczność kolumn ogólnych (np. Wiek, Klub, Cena) są wspólne dla wszystkich

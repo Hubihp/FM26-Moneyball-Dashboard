@@ -3,9 +3,9 @@ Funkcje "FM-owe" liczone z danych zapisu gry (FM27):
 
 1. Ocena pod role FM: atrybuty zawodnika (1-20) wazone tak, jak gra opisuje role - atrybuty kluczowe (waga 1)
    i zalecane (waga 0,5). Wynik w skali 1-20 jak atrybuty. Role i ich atrybuty na wzor rol z gry.
-2. Wagi silnika meczowego: testy spolecznosci FM-Arena (zmiana atrybutu -> punkty druzyny w tysiacach meczow)
-   pokazuja, ze szybkosc i przyspieszenie daja najwiecej, potem skocznosc, zwinnosc i drybling. Opcjonalnie
-   mnozymy wagi tych atrybutow (zawodnicy z pola; bramkarz bez zmian).
+2. Wagi silnika meczowego FM27: test atrybutow harvestgreen22 (sortitoutsi.net, listopad 2026, ok. 51 tys. meczow):
+   zmiana jednego atrybutu z 1 na 18 -> zmiana odsetka wygranych. Opcjonalnie mnozymy wagi atrybutow roli
+   (zawodnicy z pola; bramkarz bez zmian).
 4. Klauzula odstepnego: najnizsza kwota z klauzul kontraktu, ktora obowiazuje wobec mojego klubu (ogolna,
    dla klubow zagranicznych albo krajowych - wg kraju mojego klubu; krajowa tylko do daty wygasniecia).
 5. Home-grown: czy zawodnik jest wychowankiem kraju mojego klubu (wymog rejestracji, np. 8 z 25 w Lidze
@@ -35,10 +35,17 @@ ATRYBUTY = {
     "punching": "Piąstkowanie", "reflexes": "Refleks", "rushing_out": "Wychodzenie z bramki", "throwing": "Wyrzuty",
 }
 
-# 2. Mnozniki wag z testow silnika (FM-Arena, testy atrybutow FM21-FM24): szybkosc i przyspieszenie najwazniejsze,
-# potem skocznosc, zwinnosc, drybling. Umiarkowane, bo wyniki zaleza od wersji silnika i taktyki.
-WAGI_SILNIKA = {"pace": 1.6, "acceleration": 1.6, "jumping_reach": 1.3, "agility": 1.2, "dribbling": 1.15,
-                "stamina": 1.1, "strength": 1.1, "anticipation": 1.1}
+# 2. Mnozniki wag z testu silnika FM27 (harvestgreen22, sortitoutsi.net, arkusz z 03.11.2026, tabela 4): wplyw
+# atrybutu 1 -> 18 na odsetek wygranych (punkty procentowe; wszyscy zawodnicy z atrybutami 12, zmiana jednego
+# atrybutu, 5 formacji rywali x 100 meczow). Mnoznik = 1 + wplyw / wplyw szybkosci: szybkosc x2, reszta
+# proporcjonalnie. Atrybuty z wplywem ponizej 6 pp - bez zmian (autor: "mozna pominac"; ujemne wyniki, np.
+# technika czy odbior, sa w granicach szumu, wiec nie karzemy za nie). Ukryte "presja", "regularnosc" i "wazne
+# mecze" tez maja wplyw, ale gra ich nie pokazuje, a role ich nie uzywaja.
+WPLYW_FM27 = {"pace": 59.4, "acceleration": 48.1, "stamina": 43.4, "jumping_reach": 33.4, "anticipation": 24.6,
+              "strength": 23.4, "work_rate": 22.0, "concentration": 17.8, "natural_fitness": 15.4, "balance": 14.2,
+              "dribbling": 10.4, "finishing": 10.0, "long_shots": 9.8, "determination": 8.8, "agility": 8.6,
+              "heading": 6.8}
+WAGI_SILNIKA = {a: round(1.0 + w / WPLYW_FM27["pace"], 2) for a, w in WPLYW_FM27.items()}
 WAGA_KLUCZOWEGO, WAGA_ZALECANEGO = 1.0, 0.5
 
 # Role FM27 (system rol z FM26: osobne role z pilka i bez pilki), nazwy polskie (oryginal angielski w komentarzu).
