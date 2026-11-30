@@ -178,16 +178,15 @@ function Zeton({ slot, miejsce, faza, gracz, numer, wybrany, przygaszony, naKlik
           maxWidth: 110 }}>
           <Text size="xs" fw={700} c="white" truncate onDoubleClick={naKarte} title={`${gracz.Piłkarz} - dwuklik: karta`}>
             {nazwisko(gracz)}
-            {bez && wynik !== null && <span style={{ marginLeft: 5, color: kolorWyniku(wynik) }}>{formatuj(wynik, 'score')}</span>}
-            {bez && wynik === null && <span style={{ marginLeft: 5, color: '#fd7e14' }}>{gracz.oceny[pozycja] ?? '?'}/20</span>}
             <span onClick={(e) => { e.stopPropagation(); naZdjecie(); }} title="Zdejmij z boiska"
               style={{ marginLeft: 4, color: '#adb5bd', cursor: 'pointer' }}>×</span>
           </Text>
-          {!bez && (wynik !== null ? (
+          {/* ten sam podpis w fazie z pilka i bez pilki: nazwisko, pod nim SCORE na pozycji tej fazy */}
+          {wynik !== null ? (
             <Text size="xs" fw={700} style={{ color: kolorWyniku(wynik) }}>{formatuj(wynik, 'score')}</Text>
           ) : (
             <Text size="xs" c="orange">poza pozycją · {gracz.oceny[pozycja] ?? '?'}/20</Text>
-          ))}
+          )}
         </div>
       ) : (
         <Text size="xs" mt={3} c="white" style={{ background: 'rgba(0,0,0,0.35)', borderRadius: 6, padding: '0 6px' }}>

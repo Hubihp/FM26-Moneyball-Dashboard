@@ -3,6 +3,11 @@
 Opis każdej wersji trafia do wydania na GitHubie i do paska aktualizacji w programie
 (sekcja `## <wersja>`).
 
+## 2.9.2
+
+- Moja kadra → Taktyka: podpisy pod żetonami wyglądają tak samo z piłką i bez piłki (nazwisko, pod nim SCORE
+  na pozycji tej fazy); wcześniej bez piłki SCORE był w jednym wierszu z nazwiskiem.
+
 ## 2.9.1
 
 - Wagi atrybutów wg testów silnika z testu FM27 (harvestgreen22, sortitoutsi.net, ok. 51 tys. meczów): mnożnik
