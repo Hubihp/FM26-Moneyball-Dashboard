@@ -2,7 +2,7 @@ import { AllCommunityModule, colorSchemeDark, ModuleRegistry, themeQuartz, type 
   type ColumnState, type GridApi, type IRowNode, type SelectionChangedEvent } from 'ag-grid-community';
 import { AG_GRID_LOCALE_PL } from '@ag-grid-community/locale';
 import { AgGridReact } from 'ag-grid-react';
-import { Badge, Button, Checkbox, Group, Popover, ScrollArea, Stack } from '@mantine/core';
+import { Badge, Button, Checkbox, Group, Popover, ScrollArea, Stack, TagsInput } from '@mantine/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CZCIONKA_NAGLOWKA, CZCIONKA_TABELI, KOLOR_PODSWIETLENIA } from '../wyglad';
 import FiltrKolumny, { czyModelFiltra, opisModelu } from './FiltrKolumny';
@@ -88,8 +88,10 @@ type Props = {
   // klucz ukladu wspolnego dla wszystkich pozycji: kolejnosc i widocznosc kolumn ogolnych (nie statystyk), np.
   // "ranking" - przesuniecie albo ukrycie np. "Wiek" na LO dziala tez na SO; statystyki zostaja osobne dla pozycji
   kluczWspolny?: string;
-  // tabela bez zawodnikow (np. wyszukiwarka personelu): bez karty zawodnika i jego menu pod prawym przyciskiem
+  // tabela bez zawodnikow: bez karty zawodnika i jego menu pod prawym przyciskiem
   bezMenuZawodnika?: boolean;
+  // Lista zyczen: kolumna 'Tagi' z edycja w komorce
+  edycjaTagow?: EdycjaTagow;
 };
 
 export type ModelFiltrow = Record<string, unknown>;
@@ -191,7 +193,32 @@ function wczytajUklad(klucz: string | undefined): ColumnState[] | null {
   }
 }
 
-type Kontekst = { ulubione?: Set<string>; przelaczUlubione?: (wiersz: Wiersz) => void };
+type Kontekst = { ulubione?: Set<string>; przelaczUlubione?: (wiersz: Wiersz) => void; tagi?: EdycjaTagow };
+
+// Tagi wiersza (Lista zyczen): odznaki, klikniecie otwiera edycje (wpisz i Enter; podpowiedzi z innych wierszy)
+export type EdycjaTagow = { tagi: (w: Wiersz) => string[]; podpowiedzi: string[]; ustaw: (w: Wiersz, tagi: string[]) => void };
+
+function KomorkaTagow({ data, context }: { data?: Wiersz; context: Kontekst }) {
+  const [otwarte, setOtwarte] = useState(false);
+  const edycja = context.tagi;
+  if (!data || !edycja) return null;
+  const tagi = edycja.tagi(data);
+  return (
+    <Popover opened={otwarte} onChange={setOtwarte} position="bottom-start" shadow="md" withinPortal trapFocus>
+      <Popover.Target>
+        <div onClick={(e) => { e.stopPropagation(); setOtwarte((o) => !o); }} title="Kliknij, aby zmienić tagi"
+          style={{ display: 'flex', gap: 4, alignItems: 'center', height: '100%', cursor: 'pointer', overflow: 'hidden' }}>
+          {tagi.length ? tagi.map((t) => <Badge key={t} size="sm" variant="light" color="grape" tt="none">{t}</Badge>)
+            : <span style={{ color: '#868e96' }}>+ tag</span>}
+        </div>
+      </Popover.Target>
+      <Popover.Dropdown onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <TagsInput w={280} label="Tagi" placeholder="np. obserwować, za drogi" data={edycja.podpowiedzi} value={tagi}
+          onChange={(v) => edycja.ustaw(data, v)} clearable data-autofocus />
+      </Popover.Dropdown>
+    </Popover>
+  );
+}
 
 function Gwiazdka({ data, context }: { data?: Wiersz; context: Kontekst }) {
   if (!data || !context.przelaczUlubione) return null;
@@ -230,7 +257,8 @@ const czyMoj = (w: Wiersz | undefined, uid: number | null | undefined) =>
 const MALA_PROBA_MINUT = 900;
 
 export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, zaznaczeni, naZaznaczenie, ulubione,
-  przelaczUlubione, kluczUkladu, kluczWspolny, pozycja, filtryKolumn, naFiltryKolumn, fokusId, bezMenuZawodnika }: Props) {
+  przelaczUlubione, kluczUkladu, kluczWspolny, pozycja, filtryKolumn, naFiltryKolumn, fokusId, bezMenuZawodnika,
+  edycjaTagow }: Props) {
   const siatka = useRef<AgGridReact<Wiersz>>(null);
   const menu = useMenuZawodnika();
 
@@ -334,12 +362,28 @@ export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, 
     const znane = new Set(biezacy.map((c) => c.colId));
     let stan: ColumnState[] = (zapisany ?? biezacy).filter((c) => znane.has(c.colId))
       .map(({ width, sort: _s, sortIndex: _i, ...c }) => (c.colId in reczne.current ? { ...c, width } : c));
+    // kolumny nowe wzgledem zapisanego ukladu (np. "Wady", "Tagi") na swoim domyslnym miejscu: za kolumna, ktora
+    // stoi przed nimi w ukladzie domyslnym - a nie na koncu tabeli, gdzie ich nie widac
     const wStanie = new Set(stan.map((c) => c.colId));
-    stan = [...stan, ...biezacy.filter((c) => !wStanie.has(c.colId)).map(({ colId, pinned }) => ({ colId, pinned }))];
+    biezacy.forEach((c, i) => {
+      if (wStanie.has(c.colId)) return;
+      const poprzednik = i > 0 ? biezacy[i - 1].colId : null;
+      const gdzie = poprzednik ? stan.findIndex((x) => x.colId === poprzednik) + 1 : 0;
+      stan.splice(gdzie, 0, { colId: c.colId, pinned: c.pinned });
+      wStanie.add(c.colId);
+    });
     const ogolne = ogolneRef.current;
     if (wspolny) {
       const zWspolnego = new Map(wspolny.filter((c) => ogolne.has(c.colId) && znane.has(c.colId)).map((c) => [c.colId, c]));
-      const kolejka = [...zWspolnego.keys(), ...stan.map((c) => c.colId).filter((id) => ogolne.has(id) && !zWspolnego.has(id))];
+      // kolejnosc ze wspolnego ukladu; kolumna ogolna, ktorej w nim nie ma (np. nowa "Wady"), staje za kolumna
+      // ogolna, ktora poprzedza ja na tej pozycji - a nie na koncu
+      const kolejka = [...zWspolnego.keys()];
+      let poprzednia: string | null = null;
+      for (const c of stan) {
+        if (!ogolne.has(c.colId)) continue;
+        if (!zWspolnego.has(c.colId)) kolejka.splice(poprzednia ? kolejka.indexOf(poprzednia) + 1 : 0, 0, c.colId);
+        poprzednia = c.colId;
+      }
       let i = 0;
       stan = stan.map((c) => {
         if (!ogolne.has(c.colId)) return c;
@@ -467,6 +511,18 @@ export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, 
               : { color: kolorWyniku(p.value), fontWeight: 600 }),
           });
         }
+        if (k.pole === 'Tagi') {
+          Object.assign(def, { cellRenderer: KomorkaTagow, width: 220, sortable: true,
+            headerTooltip: 'Twoje tagi zawodnika - kliknij komórkę, aby je zmienić' });
+        }
+        if (k.pole === 'Wady') {
+          Object.assign(def, {
+            tooltipField: 'Wady',
+            headerTooltip: 'Atrybuty poniżej 6, które wg testu silnika FM27 najbardziej obniżają odsetek wygranych '
+              + '(szybkość, przyspieszenie, wytrzymałość, siła, przewidywanie, pracowitość).',
+            cellStyle: { color: '#ff8787' },
+          });
+        }
         if (k.pole === 'Okazje') {
           Object.assign(def, { width: 200, tooltipField: 'Okazje' });
         }
@@ -535,6 +591,7 @@ export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, 
   const kontekst = useRef<Kontekst>({}).current;
   kontekst.ulubione = ulubione;
   kontekst.przelaczUlubione = przelaczUlubione;
+  kontekst.tagi = edycjaTagow;
   useEffect(() => {
     siatka.current?.api?.refreshCells({ columns: ['gwiazdka'], force: true });
   }, [ulubione]);

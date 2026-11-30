@@ -83,6 +83,58 @@ function WykresFinansow({ miesiace }: { miesiace: MiesiacFinansow[] }) {
   );
 }
 
+type Place = NonNullable<NonNullable<Awaited<ReturnType<typeof api.finanse>>>['place']>;
+
+// Pensje: wydatki teraz, po wygasnieciu kontraktow, wobec salda i na tle ligi
+function Pensje({ pl }: { pl: Place }) {
+  const liga = pl.liga;
+  const roznica = pl.rocznie - pl.po_wygasnieciu_rocznie;
+  return (
+    <Card withBorder>
+      <Title order={6} mb="xs">Pensje</Title>
+      <SimpleGrid cols={{ base: 2, md: 4 }}>
+        <Liczba etykieta="Wydatki na pensje (rocznie)" wartosc={eur(pl.rocznie)}
+          opis={`${eur(pl.tygodniowo)} / tydz. Źródło: ${pl.zrodlo}${pl.zrodlo === 'lista płac klubu'
+            ? ` (sama suma pensji zawodników: ${eur(pl.zawodnicy_rocznie)})` : ''}.`} />
+        <Liczba etykieta="Po wygaśnięciu kontraktów (rocznie)" wartosc={eur(pl.po_wygasnieciu_rocznie)}
+          kolor="teal"
+          opis={`Gdy nie przedłużysz kontraktów kończących się w ciągu 12 miesięcy: o ${eur(roznica)} rocznie mniej (${eur(roznica / 52)} / tydz.).`} />
+        <Liczba etykieta="Pensje / saldo klubu" wartosc={pl.procent_salda === null ? '–' : `${Math.round(pl.procent_salda * 100)}%`}
+          kolor={pl.procent_salda !== null && pl.procent_salda > 1 ? 'red' : undefined}
+          opis={`Roczne wydatki na pensje wobec obecnego salda (${eur(pl.saldo)}). Powyżej 100% - roczne pensje przekraczają pieniądze na koncie.`} />
+        <Liczba etykieta="Na tle ligi" wartosc={liga ? `${liga.miejsce}. z ${liga.klubow}` : '–'}
+          opis={liga ? `${liga.nazwa}: roczne pensje zawodników pierwszej drużyny (${eur(liga.moje)}) wobec innych klubów ligi; mediana ligi ${eur(liga.mediana)}.` : 'Brak danych ligi.'} />
+      </SimpleGrid>
+      {liga && (
+        <Wykres
+          wysokosc={Math.max(220, liga.kluby.length * 22 + 40)}
+          opcje={{
+            grid: { left: 170, right: 70, top: 10, bottom: 20 },
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
+              valueFormatter: (v: unknown) => eur(Number(v)) },
+            xAxis: { type: 'value', axisLabel: { formatter: (v: number) => eur(v) } },
+            yAxis: { type: 'category', inverse: true, data: liga.kluby.map((k) => k.klub ?? '?'),
+              axisLabel: { fontSize: 11 } },
+            series: [{
+              type: 'bar', name: 'Pensje zawodników (rocznie)',
+              data: liga.kluby.map((k) => ({ value: k.rocznie, itemStyle: { color: k.moj ? '#fcc419' : '#4dabf7' } })),
+              label: { show: true, position: 'right', fontSize: 10, color: '#adb5bd',
+                formatter: (x: { value?: unknown }) => eur(Number(x.value)) },
+            }, {
+              type: 'line', name: 'Mediana ligi', data: [], markLine: { symbol: 'none', silent: true,
+                lineStyle: { color: '#adb5bd', type: 'dashed' }, label: { formatter: 'mediana', color: '#adb5bd' },
+                data: [{ xAxis: liga.mediana }] },
+            }],
+          }}
+        />
+      )}
+      <Text size="xs" c="dimmed" mt={4}>
+        Na tle ligi: roczne pensje zawodników pierwszej drużyny każdego klubu ligi (z danych zapisu); Twój klub na żółto, linia przerywana - mediana ligi.
+      </Text>
+    </Card>
+  );
+}
+
 function Finanse({ wersja }: { wersja: number }) {
   const dane = useQuery({ queryKey: ['finanse', wersja], queryFn: api.finanse });
   if (dane.isLoading) return <Loader />;
@@ -119,6 +171,7 @@ function Finanse({ wersja }: { wersja: number }) {
             {(p.transfery ?? 0) > 0 ? '+' : ''}{eur(p.transfery)}</b></Text>
         </Group>
       </Card>
+      {f.place && <Pensje pl={f.place} />}
       <WykresFinansow miesiace={m} />
       {f.wygasajace.length > 0 && (
         <>

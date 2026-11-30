@@ -288,7 +288,7 @@ export default function Mecze(props: Props) {
     setWskazany(k);
     document.querySelector(`[data-mecz="${k}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
-  const mecze = dane.data?.mecze ?? [];
+  const mecze = useMemo(() => dane.data?.mecze ?? [], [dane.data]);
   const najblizsze = dane.data?.najblizsze ?? [];
   const sezony = useMemo(() => [...new Set(mecze.map((m) => m.sezon))].sort((a, b) => b - a), [mecze]);
   const sezonWybrany = sezon ?? (sezony.length ? String(sezony[0]) : null);

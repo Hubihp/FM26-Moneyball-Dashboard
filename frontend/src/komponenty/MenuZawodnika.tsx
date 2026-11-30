@@ -44,7 +44,7 @@ export async function kopiuj(tekst: string): Promise<boolean> {
     pole.style.opacity = '0';
     document.body.appendChild(pole);
     pole.select();
-    let ok = false;
+    let ok: boolean;
     try {
       ok = document.execCommand('copy');
     } catch {

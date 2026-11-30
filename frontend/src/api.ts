@@ -115,6 +115,14 @@ export type Finanse = {
     przychody_rocznie: number | null; place_tydzien: number | null; budzet_plac_tydzien: number | null;
     budzet_transferowy: number | null; prog_plac: number;
   } | null;
+  place: {
+    rocznie: number; tygodniowo: number; zrodlo: string; zawodnicy_rocznie: number; wygasajace_rocznie: number;
+    po_wygasnieciu_rocznie: number; saldo: number | null; procent_salda: number | null;
+    liga: {
+      nazwa: string; miejsce: number; klubow: number; mediana: number; moje: number;
+      kluby: { klub: string | null; rocznie: number; zawodnikow: number; moj: boolean }[];
+    } | null;
+  } | null;
   wygasajace: { Piłkarz: string; Wygasa: string; Płaca_tydzien: number | null; Koszt_3_lata: number | null;
     Wiek: number | null }[];
 };
@@ -146,6 +154,7 @@ export type PorownanieZMoim = {
   werdykt: 'wzmocnienie' | 'podobny poziom' | 'nie wzmacnia' | 'brak zawodnika' | 'twój zawodnik' | 'nieznany klub' | null;
   roznica: number | null;
   cechy: CechaPorownania[];
+  moi: Wiersz[];          // zawodnicy mojego klubu na tej pozycji (bez ogladanego), malejaco po SCORE
 };
 export type ZmianaSezonowa = {
   wartosc: number;

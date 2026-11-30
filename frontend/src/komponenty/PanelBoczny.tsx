@@ -340,7 +340,16 @@ export default function PanelBoczny(p: Props) {
               ].filter((g) => g.items.length)} />
             </Podpowiedz>
             <Podpowiedz
-              opis="Test silnika FM27 (harvestgreen22, sortitoutsi.net): wpływ atrybutu 1→18 na odsetek wygranych. Najwięcej daje szybkość (×2,0 w ocenie roli), przyspieszenie (×1,81), wytrzymałość (×1,73), skoczność (×1,56), potem przewidywanie, siła, pracowitość, koncentracja. Włączone - te atrybuty mają większą wagę w ocenie roli (bez bramkarzy).">
+              opis={<>
+                Test silnika FM27 (harvestgreen22, sortitoutsi.net, ok. 51 tys. meczów). Włączone - trzy rzeczy naraz
+                (bez bramkarzy):<br />
+                <b>Wagi</b>: atrybuty o największym wpływie na wygrane ważą w ocenie roli więcej - szybkość ×2,0,
+                przyspieszenie ×1,81, wytrzymałość ×1,73, skoczność ×1,56, potem przewidywanie, siła, pracowitość.<br />
+                <b>Ocena przedziałowa</b>: atrybut liczy się tak, jak działa w silniku - np. pracowitość daje prawie
+                wszystko do 12, a wyżej nic; szybkość zyskuje w całym zakresie.<br />
+                <b>Wady</b>: kolumna z atrybutami poniżej 6, które najbardziej obniżają wygrane (szybkość,
+                przyspieszenie, wytrzymałość, siła, przewidywanie, pracowitość).
+              </>}>
               <div style={{ marginTop: 8 }}>
                 <Przelacznik etykieta="Wagi wg testów silnika" checked={filtry.silnik_fm}
                   onChange={(v) => zmien('silnik_fm', v)} />

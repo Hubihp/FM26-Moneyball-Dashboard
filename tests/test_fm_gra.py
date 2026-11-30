@@ -17,7 +17,10 @@ def test_ocena_roli_skala_atrybutow_i_najlepsza_rola():
     df = pd.DataFrame([_atrybuty(), _atrybuty(heading=20, jumping_reach=20, strength=20, bravery=20, teamwork=20,
                                               balance=20)])
     wynik = fm_gra.dolicz_role(df, "Napastnik")
-    assert wynik.loc[0, "Ocena roli"] == 10.0                 # same dziesiatki -> 10
+    # same dziesiatki: bez testow silnika 10; z ocena przedzialowa wyzej (np. pracowitosc 10 jest warta prawie
+    # tyle co 18), ale w skali atrybutow
+    assert fm_gra.dolicz_role(df, "Napastnik", silnik=False).loc[0, "Ocena roli"] == 10.0
+    assert 10.0 < wynik.loc[0, "Ocena roli"] < 13.0
     assert wynik.loc[1, "Rola FM"] == "Target man"            # silny w powietrzu
     assert wynik.loc[1, "Ocena roli"] == wynik.loc[1, "Rola|Target man"]
     wybrana = fm_gra.dolicz_role(df, "Napastnik", rola="Snajper")
@@ -94,3 +97,31 @@ def test_wagi_silnika_z_testu_fm27():
     assert all(WAGI_SILNIKA[a] > WAGI_SILNIKA[b] for a, b in [("jumping_reach", "anticipation"), ("work_rate", "agility")])
     assert "technique" not in WAGI_SILNIKA and "tackling" not in WAGI_SILNIKA      # wplyw ~0 lub ujemny: bez zmian
     assert min(WPLYW_FM27.values()) >= 6
+
+
+def test_ocena_przedzialowa_i_wady():
+    import pandas as pd
+    from fm_moneyball.fm_gra import PREFIKS_ATRYBUTU as P, wady, wartosc_efektywna
+    # pracowitosc: caly zysk do 12, powyzej nic (tabele 6-8)
+    wr = wartosc_efektywna("work_rate", pd.Series([1, 6, 12, 18, 20]))
+    assert wr[0] == 1 and wr[2] == 18 and wr[3] == 18 and wr[4] == 18 and 12 < wr[1] < 14
+    # szybkosc: 1 -> 1, 18 -> 18, rosnie przez caly zakres
+    sz = wartosc_efektywna("pace", pd.Series([1, 6, 12, 18]))
+    assert sz[0] == 1 and abs(sz[3] - 18) < 1e-9 and sz[1] < sz[2] < sz[3]
+    # atrybut bez danych z testu - bez zmian
+    assert list(wartosc_efektywna("passing", pd.Series([7, 15]))) == [7, 15]
+    df = pd.DataFrame({P + "pace": [4, 12], P + "work_rate": [5, 3], P + "stamina": [10, 14]})
+    w = wady(df)
+    assert w[0] == "Szybkość 4, Pracowitość 5" or w[0] == "Pracowitość 5, Szybkość 4"
+    assert w[1] == "Pracowitość 3"
+
+
+def test_wady_tylko_z_testami_silnika():
+    import pandas as pd
+    from fm_moneyball.fm_gra import PREFIKS_ATRYBUTU as P, ATRYBUTY, dolicz_role
+    df = pd.DataFrame({P + a: [10, 4] for a in ATRYBUTY})
+    z = dolicz_role(df, "Napastnik", silnik=True)
+    assert "Wady" in z.columns and z.loc[1, "Wady"] != "" and z.loc[0, "Wady"] == ""
+    bez = dolicz_role(z, "Napastnik", silnik=False)
+    assert "Wady" not in bez.columns
+    assert "Wady" not in dolicz_role(df, "Bramkarz", silnik=True).columns

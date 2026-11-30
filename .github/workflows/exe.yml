@@ -1,4 +1,6 @@
 # Buduje program FM27 Dashboard dla Windows (okno bez konsoli) i instalator FM27Dashboard-Setup.exe.
+# Najpierw zadanie "testy" (Linux): testy Pythona, ESLint i TypeScript frontendu oraz test dymny interfejsu
+# w przegladarce (dane demo). Program i wydanie powstaja tylko wtedy, gdy testy przejda.
 # - push na galaz robocza: budowanie + testy, instalator jako artefakt; gdy wersja w
 #   fm_moneyball/__init__.py nie ma jeszcze wydania - wydanie v<wersja> na GitHubie (opis z ZMIANY.md)
 # - tag v1.2.3: to samo (wydanie tej wersji). Program sprawdza przy starcie
@@ -20,7 +22,58 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Biblioteki
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest httpx
+          npm ci --prefix frontend
+
+      - name: Testy Pythona
+        run: python -m pytest -q
+
+      - name: ESLint i TypeScript (frontend)
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run typecheck
+
+      - name: Budowanie interfejsu
+        working-directory: frontend
+        run: npm run build
+
+      - name: Test dymny interfejsu (przegladarka, dane demo)
+        run: |
+          npx --prefix frontend playwright install --with-deps chromium
+          export HOME="$RUNNER_TEMP/dom"; mkdir -p "$HOME"
+          python -m fm_moneyball --bez-przegladarki --port 8765 > "$RUNNER_TEMP/serwer.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8765/api/stan > /dev/null && break; sleep 1; done
+          cd frontend && node e2e/smoke.mjs http://127.0.0.1:8765 || { cat "$RUNNER_TEMP/serwer.log"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-dymny-blad
+          path: frontend/e2e-blad.png
+          if-no-files-found: ignore
+
   exe:
+    needs: testy
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:

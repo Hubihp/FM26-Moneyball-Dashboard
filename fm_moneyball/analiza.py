@@ -283,7 +283,7 @@ _FORMATY = {'SCORE': 'score', 'Percentyl': 'pasek', 'Wiek': 'int', 'Minuty': 'in
 # Kolumny prezentowane z pol liczbowych (sortowanie po liczbie, nie po tekscie)
 _POLA = {'Cena': ('Wartość_Numeryczna', 'eur'), 'Płaca': ('Zarobki_Numeryczne', 'eur_tyg'),
          'Wygasa': ('Wygasa_Data', 'data'), 'Koszt (3 lata)': ('Koszt', 'eur')}
-_TEKSTOWE = {'Piłkarz', 'Klub', 'Liga', 'Pozycja', 'Kraj', 'Preferowana noga', 'Okazje', 'Pozycja na liście',
+_TEKSTOWE = {'Piłkarz', 'Klub', 'Liga', 'Pozycja', 'Kraj', 'Preferowana noga', 'Okazje', 'Pozycja na liście', 'Wady',
              'Kandydat z pozycji', 'Rola FM', 'Rola bez piłki', 'HG', 'Sezon statystyk'}
 # Naglowki inne niz nazwa kolumny w danych
 _NAGLOWKI = {'Kraj': 'Narodowość', 'Pozycja': 'Pozycje', 'Δ SCORE': 'Δ SCORE'}
@@ -329,6 +329,9 @@ def kolumny_tabeli(pozycja, pula):
         if 'Ocena roli bez piłki' in pula.columns and pula['Ocena roli bez piłki'].notna().any():
             _wstaw_po(nazwy, 'Rola bez piłki', 'Ocena roli')
             _wstaw_po(nazwy, 'Ocena roli bez piłki', 'Rola bez piłki')
+    if 'Wady' in pula.columns and (pula['Wady'].fillna('') != '').any():
+        _wstaw_po(nazwy, 'Wady', 'Ocena roli bez piłki' if 'Ocena roli bez piłki' in nazwy else
+                  ('Ocena roli' if 'Ocena roli' in nazwy else 'Wiek'))
     if 'Klauzula' in pula.columns and pula['Klauzula'].notna().any():
         _wstaw_po(nazwy, 'Klauzula', 'Cena')
     if 'HG' in pula.columns and pula['HG'].notna().any():
@@ -402,7 +405,7 @@ POLA_WIERSZA = ['ID', 'UID', 'Piłkarz', 'Klub', 'Klub_UID', 'Liga', 'Kraj', 'Wi
                 'Okazje', 'Pareto', 'Kandydat', 'Kandydat z pozycji', 'Ocena na pozycji',
                 'Wycena wg wyniku', 'Niedowartościowanie', 'Kontuzje_2_lata', 'Δ SCORE', 'Δ percentyl',
                 'Δ minut', 'Nowe pozycje', 'Δ_mała_próba', 'U21', 'Wycena_ograniczona', 'Statystyki_niepełne',
-                'Prognoza_wiek', 'Prognoza_regresja', 'Sezon statystyk', 'Rola FM', 'Ocena roli', 'Rola bez piłki', 'Ocena roli bez piłki', 'HG', 'Klauzula', 'Mnożnik_ligi_klubu', 'Udział_poza_ligą_klubu', 'Ligi_gry']
+                'Prognoza_wiek', 'Prognoza_regresja', 'Sezon statystyk', 'Rola FM', 'Ocena roli', 'Rola bez piłki', 'Ocena roli bez piłki', 'Wady', 'HG', 'Klauzula', 'Mnożnik_ligi_klubu', 'Udział_poza_ligą_klubu', 'Ligi_gry']
 
 
 def pola_wiersza(pozycja, pula):
@@ -486,15 +489,17 @@ def porownaj_z_moim(pozycja, pula, kandydat, moj_klub_uid):
     statystyki pozycji (te z wagami) z wartoscia i percentylem w puli ("mniej = lepiej" odwrocone).
     `kandydat` to wiersz (Series) z SCORE - takze spoza puli (kandydat z innej pozycji).
     """
-    wynik = {"moj": None, "werdykt": None, "roznica": None, "cechy": []}
+    wynik = {"moj": None, "werdykt": None, "roznica": None, "cechy": [], "moi": []}
     if moj_klub_uid is None or 'Klub_UID' not in pula.columns:
         wynik["werdykt"] = "nieznany klub"
         return wynik
+    moi = moi_zawodnicy(pula, moj_klub_uid)
+    moi = moi[moi['SCORE'].notna()].sort_values('SCORE', ascending=False)
+    # moi zawodnicy tej pozycji (bez ogladanego) - do porownania na wykresie pizza w karcie zawodnika
+    wynik["moi"] = do_json(moi[moi['ID'] != kandydat.get('ID')], ['ID', 'Piłkarz', 'SCORE', 'Wiek'])
     if kandydat.get('Klub_UID') == moj_klub_uid:
         wynik["werdykt"] = "twój zawodnik"
         return wynik
-    moi = moi_zawodnicy(pula, moj_klub_uid)
-    moi = moi[moi['SCORE'].notna()].sort_values('SCORE', ascending=False)
     if moi.empty:
         wynik["werdykt"] = "brak zawodnika"
         return wynik

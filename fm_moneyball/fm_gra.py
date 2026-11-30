@@ -46,6 +46,53 @@ WPLYW_FM27 = {"pace": 59.4, "acceleration": 48.1, "stamina": 43.4, "jumping_reac
               "dribbling": 10.4, "finishing": 10.0, "long_shots": 9.8, "determination": 8.8, "agility": 8.6,
               "heading": 6.8}
 WAGI_SILNIKA = {a: round(1.0 + w / WPLYW_FM27["pace"], 2) for a, w in WPLYW_FM27.items()}
+
+# Ocena przedzialowa (ten sam test, tabele 6-8): przyrost odsetka wygranych osobno dla 1->6, 6->12 i 12->18 (pp).
+# Atrybut nie dziala liniowo: np. pracowitosc daje prawie wszystko do 12, a powyzej nic. Wartosc atrybutu jest
+# zamieniana na "wartosc efektywna" w tej samej skali 1-18: 1 + 17 x (zysk od 1 do v) / (zysk od 1 do 18),
+# liniowo w przedzialach; powyzej 18 dalej nachyleniem przedzialu 12->18. Ujemne przyrosty (szum) liczone jako 0.
+PRZEDZIALY_FM27 = {
+    "pace": (13.2, 26.8, 19.4), "acceleration": (12.6, 21.4, 14.1), "stamina": (11.8, 17.6, 14.0),
+    "jumping_reach": (5.8, 12.2, 15.4), "anticipation": (11.0, 8.8, 4.8), "strength": (10.0, 8.8, 4.6),
+    "work_rate": (15.8, 6.2, 0.0), "concentration": (7.8, 5.6, 4.4), "natural_fitness": (8.6, 4.0, 2.8),
+    "balance": (6.0, 8.2, 0.0), "dribbling": (3.0, 3.8, 3.6), "finishing": (3.0, 4.8, 2.2),
+    "long_shots": (5.2, 4.6, 0.0), "determination": (6.0, 0.0, 2.8), "agility": (5.2, 3.2, 0.2),
+    "heading": (5.2, 1.6, 0.0),
+}
+
+# Wady: atrybuty, ktorych wartosc ponizej 6 najmocniej obniza odsetek wygranych (tabela 6, przedzial 1->6)
+ATRYBUTY_WAD = ("work_rate", "anticipation", "acceleration", "stamina", "strength", "pace")
+PROG_WADY = 6
+
+
+def wartosc_efektywna(atrybut, wartosci):
+    """Wartosc atrybutu przeliczona przez krzywa z testu silnika (skala 1-18); bez danych - bez zmian."""
+    przyrosty = PRZEDZIALY_FM27.get(atrybut)
+    wartosci = pd.to_numeric(wartosci, errors="coerce")
+    if not przyrosty:
+        return wartosci
+    g1, g2, g3 = (max(0.0, g) for g in przyrosty)
+    razem = g1 + g2 + g3
+    if razem <= 0:
+        return wartosci
+    punkty = [1, 6, 12, 18, 20]
+    zysk = [0.0, g1, g1 + g2, razem, razem + g3 * 2 / 6]
+    wynik = np.interp(wartosci.to_numpy(dtype=float), punkty, zysk)
+    return pd.Series(1.0 + 17.0 * wynik / razem, index=wartosci.index).where(wartosci.notna())
+
+
+def wady(df):
+    """Tekst 'Szybkosc 4, Pracowitosc 5' dla atrybutow z ATRYBUTY_WAD ponizej PROG_WADY; '' gdy brak wad."""
+    wynik = pd.Series("", index=df.index, dtype=object)
+    for atrybut in ATRYBUTY_WAD:
+        kol = PREFIKS_ATRYBUTU + atrybut
+        if kol not in df.columns:
+            continue
+        v = pd.to_numeric(df[kol], errors="coerce")
+        maska = v < PROG_WADY
+        opis = ATRYBUTY[atrybut] + " " + v.round().astype("Int64").astype(str)
+        wynik = wynik.where(~maska, wynik.where(wynik == "", wynik + ", ") + opis)
+    return wynik
 WAGA_KLUCZOWEGO, WAGA_ZALECANEGO = 1.0, 0.5
 
 # Role FM27 (system rol z FM26: osobne role z pilka i bez pilki), nazwy polskie (oryginal angielski w komentarzu).
@@ -298,7 +345,10 @@ def ma_atrybuty(df):
 
 
 def ocena_roli(df, rola, silnik=True, bramkarz=False):
-    """Ocena zawodnikow w roli (1-20): srednia wazona atrybutow roli; NaN gdy brak atrybutow."""
+    """
+    Ocena zawodnikow w roli (1-20): srednia wazona atrybutow roli; NaN gdy brak atrybutow. Z testami silnika
+    (silnik=True, bez bramkarzy) - wagi silnika i wartosci efektywne (ocena przedzialowa).
+    """
     wagi = wagi_roli(rola, silnik, bramkarz)
     licznik = pd.Series(0.0, index=df.index)
     mianownik = 0.0
@@ -306,7 +356,9 @@ def ocena_roli(df, rola, silnik=True, bramkarz=False):
         kol = PREFIKS_ATRYBUTU + atrybut
         if kol not in df.columns:
             continue
-        licznik = licznik + pd.to_numeric(df[kol], errors="coerce") * waga
+        wartosci = (wartosc_efektywna(atrybut, df[kol]) if silnik and not bramkarz
+                    else pd.to_numeric(df[kol], errors="coerce"))
+        licznik = licznik + wartosci * waga
         mianownik += waga
     if not mianownik:
         return pd.Series(np.nan, index=df.index)
@@ -341,19 +393,11 @@ def dolicz_role(df, pozycja, rola=None, silnik=True):
         df["Rola FM"], df["Ocena roli"] = najlepsza(z_pilka or list(oceny.columns))
     if bez_pilki:
         df["Rola bez piłki"], df["Ocena roli bez piłki"] = najlepsza(bez_pilki)
-    return df
-    df = df.copy()
-    bramkarz = pozycja == "Bramkarz"
-    oceny = pd.DataFrame({r["nazwa"]: ocena_roli(df, r, silnik, bramkarz) for r in role}, index=df.index)
-    for r in role:
-        df["Rola|" + r["nazwa"]] = oceny[r["nazwa"]]
-    if rola and rola in oceny.columns:
-        df["Ocena roli"] = oceny[rola]
-        df["Rola FM"] = rola
-    else:
-        pelne = oceny.notna().any(axis=1)
-        df["Ocena roli"] = oceny.max(axis=1)
-        df["Rola FM"] = oceny.fillna(-1).idxmax(axis=1).where(pelne)
+    # wady (atrybuty < 6, ktore wg testu silnika najbardziej kosztuja) - tylko z testami silnika, bez bramkarzy
+    if silnik and not bramkarz:
+        df["Wady"] = wady(df)
+    elif "Wady" in df.columns:
+        df = df.drop(columns="Wady")
     return df
 
 

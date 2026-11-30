@@ -33,8 +33,6 @@ const R0 = 34;                 // srodek (pusty)
 const PIERSCIEN = 10;          // pierscien kategorii przy porownaniu
 const ODSTEP = 0.012;          // odstep miedzy wycinkami (radiany, z kazdej strony)
 
-let R = R_BAZOWY;
-
 const pkt = (r: number, a: number) => [C + r * Math.cos(a), C + r * Math.sin(a)];
 
 function wycinek(r1: number, r2: number, a1: number, a2: number) {
@@ -68,7 +66,7 @@ function wiersze(nazwa: string, maks = 18): string[] {
 export default function Pizza({ etykiety, kategorie, serie, maksSzerokosc = 620, skalaTekstu = 1 }: Props) {
   const [aktywna, setAktywna] = useState<number | null>(null);
   // wieksze napisy potrzebuja wiecej miejsca na zewnatrz kola
-  R = Math.round(R_BAZOWY - (skalaTekstu - 1) * 90);
+  const R = Math.round(R_BAZOWY - (skalaTekstu - 1) * 90);
   const f = (rozmiar: number) => rozmiar * skalaTekstu;
   const n = etykiety.length;
   if (!n || !serie.length) return null;

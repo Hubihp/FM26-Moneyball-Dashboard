@@ -21,7 +21,9 @@ def utworz(stan, obl):
         miesiace = stan.finanse.get(str(uid)) or []
         wszyscy = stan.wszyscy_zawodnicy()
         kadra = moi_zawodnicy(wszyscy, uid, tylko_pierwsza=True) if wszyscy is not None else None
-        return {"miesiace": miesiace, "podsumowanie": fin.podsumowanie(miesiace),
-                "wygasajace": fin.wygasajace_kontrakty(kadra, obl.data_gry()), "ma_dane": bool(miesiace)}
+        podsumowanie = fin.podsumowanie(miesiace)
+        return {"miesiace": miesiace, "podsumowanie": podsumowanie,
+                "wygasajace": fin.wygasajace_kontrakty(kadra, obl.data_gry()), "ma_dane": bool(miesiace),
+                "place": fin.place_klubu(wszyscy, uid, obl.data_gry(), podsumowanie)}
 
     return router

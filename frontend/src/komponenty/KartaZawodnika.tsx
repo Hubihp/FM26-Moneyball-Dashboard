@@ -1,6 +1,6 @@
-import { ActionIcon, Badge, Button, Drawer, Group, Loader, SimpleGrid, Stack, Table, Text, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Drawer, Group, Loader, Select, SimpleGrid, Stack, Table, Text, Title, Tooltip } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { api, type Wiersz, type ZapytanieRankingu } from '../api';
 import { eur, formatuj, kolorWyniku } from '../format';
@@ -105,10 +105,22 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
     window.addEventListener('keydown', klawisz);
     return () => window.removeEventListener('keydown', klawisz);
   }, [id, poprzedni, nastepny]);
+  // porownanie na wykresie pizza z wybranym zawodnikiem mojego klubu (ta sama pozycja); lista z porownania z moim
+  const [porownanyZ, setPorownanyZ] = useState<string | null>(null);
+  useEffect(() => setPorownanyZ(null), [id]);
+  const zMoim = useQuery({
+    queryKey: ['porownanie-z-moim', wersja, zapytanie.pozycja, id, zapytanie.wagi, zapytanie.k_baza,
+      zapytanie.ignoruj_mnoznik],
+    queryFn: () => api.porownanieZMoim({ ...zapytanie, id: id! }),
+    enabled: !!id && mojKlubUid !== null && mojKlubUid !== undefined,
+  });
+  const moiNaPozycji = zMoim.data?.moi ?? [];
+  const idsRadaru = porownanyZ ? [id!, porownanyZ] : [id!];
   const radar = useQuery({
-    queryKey: ['radar', wersja, zapytanie.pozycja, id, zapytanie.filtry.kandydaci],
-    queryFn: () => api.radar(zapytanie.pozycja, [id!], zapytanie.filtry.kandydaci),
+    queryKey: ['radar', wersja, zapytanie.pozycja, idsRadaru, zapytanie.filtry.kandydaci],
+    queryFn: () => api.radar(zapytanie.pozycja, idsRadaru, true),
     enabled: !!id,
+    placeholderData: (poprzednie) => poprzednie,
   });
   const podobni = useQuery({
     queryKey: ['podobni', wersja, zapytanie, id],
@@ -117,7 +129,7 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
   });
 
   const w = wiersz ?? {};
-  const seria = radar.data?.seria[0];
+  const seria = radar.data?.seria.find((s) => s.id === id);
   const moj = (x: Wiersz) => mojKlubUid !== null && mojKlubUid !== undefined && x['Klub_UID'] === mojKlubUid;
   const okazje = typeof w['Okazje'] === 'string' && w['Okazje'] ? (w['Okazje'] as string).split('; ') : [];
 
@@ -193,6 +205,11 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
                 <div><Pole etykieta="Prognoza SCORE za rok" wartosc={formatuj(w['Prognoza SCORE'], 'score')} /></div>
               </Tooltip>
             ) : null}
+            {typeof w['Wady'] === 'string' && w['Wady'] ? (
+              <Tooltip multiline w={330} label="Atrybuty poniżej 6, które wg testu silnika FM27 najbardziej obniżają odsetek wygranych.">
+                <div><Pole etykieta="Wady (atrybuty < 6)" wartosc={String(w['Wady'])} /></div>
+              </Tooltip>
+            ) : null}
           </SimpleGrid>
           {w['Ligi_gry'] ? (
             <Text size="xs" c="dimmed">
@@ -229,12 +246,22 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
 
           {wiersz && <HistoriaZawodnika id={id} wiersz={wiersz} zapytanie={zapytanie} wersja={wersja} />}
 
-          <Title order={5}>Profil statystyk (percentyl w pozycji)</Title>
+          <Group justify="space-between" align="flex-end">
+            <Title order={5}>Profil statystyk (percentyl w pozycji)</Title>
+            {moiNaPozycji.length > 0 && (
+              <Select w={320} clearable searchable placeholder="Bez porównania" label="Porównaj z zawodnikiem mojego klubu"
+                value={porownanyZ} onChange={setPorownanyZ}
+                data={moiNaPozycji.map((m) => ({ value: String(m['ID']),
+                  label: `${String(m['Piłkarz'])} (SCORE ${formatuj(m['SCORE'], 'score')})` }))} />
+            )}
+          </Group>
           {radar.isLoading && <Loader size="sm" />}
           {seria && radar.data && (
-            <Pizza etykiety={radar.data.nazwy ?? radar.data.etykiety} kategorie={radar.data.kategorie} skalaTekstu={1.3}
-              maksSzerokosc={680}
-              serie={[{ nazwa: String(w['Piłkarz'] ?? id), percentyle: seria.percentyle, wartosci: seria.wartosci }]} />
+            <Pizza etykiety={radar.data.nazwy ?? radar.data.etykiety} kategorie={radar.data.kategorie}
+              skalaTekstu={porownanyZ ? 1.15 : 1.3} maksSzerokosc={porownanyZ ? 760 : 680}
+              serie={radar.data.seria.map((s) => ({
+                nazwa: s.id === id ? String(w['Piłkarz'] ?? id) : String(s.pilkarz ?? s.id),
+                percentyle: s.percentyle, wartosci: s.wartosci }))} />
           )}
 
           <Title order={5}>Podobni zawodnicy (spośród widocznych w tabeli)</Title>

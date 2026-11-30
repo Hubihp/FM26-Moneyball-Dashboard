@@ -26,7 +26,7 @@ export function usePamiec<T>(klucz: string, domyslna: T): [T, (wartosc: T) => vo
 }
 
 // Lista zyczen: klucz zawodnika to UID z zapisu (stabilny w obrebie kariery) albo ID (CSV, demo)
-export type WpisListy = { klucz: string; pozycja: string; pilkarz: string; klub: string; dodano: string };
+export type WpisListy = { klucz: string; pozycja: string; pilkarz: string; klub: string; dodano: string; tagi?: string[] };
 
 export const kluczZawodnika = (w: Wiersz) =>
   w['UID'] !== null && w['UID'] !== undefined ? String(w['UID']) : String(w['ID']);

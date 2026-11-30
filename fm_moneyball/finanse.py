@@ -82,3 +82,64 @@ def wygasajace_kontrakty(kadra, data_gry, miesiecy=12):
              "Koszt_3_lata": None if pd.isna(w.get('Zarobki_Numeryczne')) else round(float(w['Zarobki_Numeryczne']) * 3),
              "Wiek": None if pd.isna(w.get('Wiek')) else int(w['Wiek'])}
             for _, w in wygasa.iterrows()]
+
+
+def _zawodnicy_unikalni(wszyscy):
+    """Zawodnik bywa w kilku pulach pozycji - kazdy liczony raz (po UID, a bez UID po ID)."""
+    klucz = 'UID' if 'UID' in wszyscy.columns and wszyscy['UID'].notna().any() else 'ID'
+    return wszyscy.drop_duplicates(subset=[klucz])
+
+
+def place_klubu(wszyscy, club_uid, data_gry, podsumowanie_fin=None, miesiecy=12):
+    """
+    Wydatki na pensje mojego klubu: rocznie teraz (lista plac klubu z finansow, a bez niej suma pensji zawodnikow),
+    ile zostanie po nieprzedluzeniu kontraktow wygasajacych w ciagu `miesiecy`, jaki to procent salda klubu
+    i pozycja na tle ligi (suma rocznych pensji zawodnikow kazdego klubu ligi mojego klubu).
+    """
+    import pandas as pd
+    if wszyscy is None or wszyscy.empty or not {'Klub_UID', 'Zarobki_Numeryczne'} <= set(wszyscy.columns):
+        return None
+    zaw = _zawodnicy_unikalni(wszyscy)
+    moi = zaw[zaw['Klub_UID'] == club_uid]
+    zawodnicy_rocznie = float(moi['Zarobki_Numeryczne'].fillna(0).sum())
+    p = podsumowanie_fin or {}
+    teraz = float(p["place_rocznie"]) if p.get("place_rocznie") else zawodnicy_rocznie
+    wygasajace = 0.0
+    if 'Wygasa_Data' in moi.columns and data_gry is not None:
+        dzis = pd.Timestamp(data_gry)
+        maska = moi['Wygasa_Data'].between(dzis, dzis + pd.DateOffset(months=miesiecy))
+        wygasajace = float(moi.loc[maska, 'Zarobki_Numeryczne'].fillna(0).sum())
+    saldo = p.get("saldo")
+    wynik = {
+        "rocznie": round(teraz), "tygodniowo": round(teraz / 52),
+        "zrodlo": "lista płac klubu" if p.get("place_rocznie") else "suma pensji zawodników",
+        "zawodnicy_rocznie": round(zawodnicy_rocznie),
+        "wygasajace_rocznie": round(wygasajace),
+        "po_wygasnieciu_rocznie": round(max(0.0, teraz - wygasajace)),
+        "saldo": saldo,
+        "procent_salda": round(teraz / saldo, 3) if saldo and saldo > 0 else None,
+        "liga": None,
+    }
+    # na tle ligi: kluby z ta sama liga co moj klub (wg danych zawodnikow), suma pensji ich zawodnikow
+    if 'Liga' in zaw.columns:
+        liga = moi['Liga'].dropna()
+        if not liga.empty:
+            from fm_moneyball.analiza import pierwsza_druzyna
+            nazwa_ligi = liga.mode().iloc[0]
+            # tylko pierwsze druzyny: przy moim klubie zapis ma tez rezerwy i juniorow, przy innych nie zawsze
+            w_lidze = zaw[(zaw['Liga'] == nazwa_ligi) & pierwsza_druzyna(zaw)]
+            kluby = (w_lidze.groupby('Klub_UID')
+                     .agg(klub=('Klub', lambda s: s.mode().iloc[0] if not s.mode().empty else None),
+                          rocznie=('Zarobki_Numeryczne', lambda s: float(s.fillna(0).sum())),
+                          zawodnikow=('Zarobki_Numeryczne', 'size'))
+                     .sort_values('rocznie', ascending=False).reset_index())
+            if len(kluby) > 1 and club_uid in set(kluby['Klub_UID']):
+                miejsce = int(kluby.index[kluby['Klub_UID'] == club_uid][0]) + 1
+                wynik["liga"] = {
+                    "nazwa": nazwa_ligi, "miejsce": miejsce, "klubow": int(len(kluby)),
+                    "mediana": round(float(kluby['rocznie'].median())),
+                    "moje": round(float(kluby.loc[kluby['Klub_UID'] == club_uid, 'rocznie'].iloc[0])),
+                    "kluby": [{"klub": k.klub, "rocznie": round(k.rocznie), "zawodnikow": int(k.zawodnikow),
+                               "moj": int(k.Klub_UID) == int(club_uid)} for k in kluby.itertuples()],
+                }
+    return wynik

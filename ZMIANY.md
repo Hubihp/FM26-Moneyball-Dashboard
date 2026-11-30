@@ -3,6 +3,19 @@
 Opis każdej wersji trafia do wydania na GitHubie i do paska aktualizacji w programie
 (sekcja `## <wersja>`).
 
+## 2.11.0
+
+- Przełącznik „Wagi wg testów silnika” włącza też ocenę przedziałową (tabele 6-8 testu FM27: atrybut liczy się
+  tak, jak działa w silniku - np. pracowitość daje prawie wszystko do 12, a wyżej nic) i kolumnę „Wady”
+  (atrybuty poniżej 6, które najbardziej obniżają wygrane). Wady są też w karcie zawodnika.
+- Klub → Finanse, sekcja „Pensje”: roczne wydatki na pensje, ile wyniosą po nieprzedłużeniu wygasających
+  kontraktów, jaki to procent salda klubu oraz miejsce i wykres na tle ligi (pierwsze drużyny).
+- Karta zawodnika: wykres pizza można porównać z wybranym zawodnikiem mojego klubu na tej pozycji.
+- Lista życzeń: tagi (np. obserwować, za drogi, styczeń) i filtr po tagach.
+- Nowe kolumny (np. „Wady”, „Tagi”) pojawiają się na swoim miejscu także przy zapisanym układzie tabeli.
+- Przed każdym wydaniem automatyczny test: testy Pythona, ESLint i TypeScript oraz test w przeglądarce
+  (ranking, karta zawodnika, filtr kolumny, dymek przy powiększeniu, lista życzeń, wszystkie karty).
+
 ## 2.10.1
 
 - Moja kadra → Pozycje: nowa kolejność kolumn (Piłkarz, SCORE, Wiek, Minuty, Płaca / tydz., Kontrakt, Pensja do
