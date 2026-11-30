@@ -515,14 +515,6 @@ export default function TabelaRankingu({ kolumny, wiersze, mojKlubUid, naWybor, 
           Object.assign(def, { cellRenderer: KomorkaTagow, width: 220, sortable: true,
             headerTooltip: 'Twoje tagi zawodnika - kliknij komórkę, aby je zmienić' });
         }
-        if (k.pole === 'Wady') {
-          Object.assign(def, {
-            tooltipField: 'Wady',
-            headerTooltip: 'Atrybuty poniżej 6, które wg testu silnika FM27 najbardziej obniżają odsetek wygranych '
-              + '(szybkość, przyspieszenie, wytrzymałość, siła, przewidywanie, pracowitość).',
-            cellStyle: { color: '#ff8787' },
-          });
-        }
         if (k.pole === 'Okazje') {
           Object.assign(def, { width: 200, tooltipField: 'Okazje' });
         }

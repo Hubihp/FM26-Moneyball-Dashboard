@@ -61,7 +61,7 @@ def utworz(stan, obl):
         Odpowiedz skladana jako gotowy tekst JSON: tysiace wierszy koduje pandas (to_json), a nie FastAPI -
         ok. 0,3 s mniej przy kazdej zmianie filtrow.
         """
-        policzona, widoczni, pominiete, model_wyceny, ukryci_moi = obl.wynik_i_filtr(z)
+        policzona, widoczni, pominiete, model_wyceny, ukryci = obl.wynik_i_filtr(z)
         kolumny = analiza.kolumny_tabeli(z.pozycja, policzona)
         reszta = jsonable_encoder({
             "pozycja": z.pozycja,
@@ -73,7 +73,8 @@ def utworz(stan, obl):
             "statystyki": analiza.kolumny_statystyk(z.pozycja, policzona),
             "model_wyceny": model_wyceny,
             "model_prognozy": policzona.attrs.get("prognoza"),
-            "liczba_ukrytych_mojego_klubu": int(ukryci_moi),
+            "liczba_ukrytych_mojego_klubu": int(ukryci["moj_klub"]),
+            "liczba_ukrytych_wad": int(ukryci["wady"]),
         })
         wiersze = analiza.do_json_tekst(widoczni, analiza.pola_wiersza(z.pozycja, policzona))
         tekst = json.dumps(reszta, ensure_ascii=False, allow_nan=False)

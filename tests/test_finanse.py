@@ -32,5 +32,4 @@ def test_place_klubu_na_tle_ligi():
     p = finanse.place_klubu(wszyscy, 10, pd.Timestamp("2028-07-07").date(), {"place_rocznie": 2_000_000, "saldo": 4_000_000})
     assert p["rocznie"] == 2_000_000 and p["zawodnicy_rocznie"] == 1_560_000      # zawodnik "a" liczony raz
     assert p["wygasajace_rocznie"] == 520_000 and p["po_wygasnieciu_rocznie"] == 1_480_000
-    assert p["procent_salda"] == 0.5
     assert p["liga"]["klubow"] == 2 and p["liga"]["miejsce"] == 2 and p["liga"]["kluby"][1]["moj"]

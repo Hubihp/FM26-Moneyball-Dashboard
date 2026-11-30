@@ -93,8 +93,8 @@ def _zawodnicy_unikalni(wszyscy):
 def place_klubu(wszyscy, club_uid, data_gry, podsumowanie_fin=None, miesiecy=12):
     """
     Wydatki na pensje mojego klubu: rocznie teraz (lista plac klubu z finansow, a bez niej suma pensji zawodnikow),
-    ile zostanie po nieprzedluzeniu kontraktow wygasajacych w ciagu `miesiecy`, jaki to procent salda klubu
-    i pozycja na tle ligi (suma rocznych pensji zawodnikow kazdego klubu ligi mojego klubu).
+    ile zostanie po nieprzedluzeniu kontraktow wygasajacych w ciagu `miesiecy` i pozycja na tle
+    ligi (suma rocznych pensji zawodnikow kazdego klubu ligi mojego klubu).
     """
     import pandas as pd
     if wszyscy is None or wszyscy.empty or not {'Klub_UID', 'Zarobki_Numeryczne'} <= set(wszyscy.columns):
@@ -109,15 +109,12 @@ def place_klubu(wszyscy, club_uid, data_gry, podsumowanie_fin=None, miesiecy=12)
         dzis = pd.Timestamp(data_gry)
         maska = moi['Wygasa_Data'].between(dzis, dzis + pd.DateOffset(months=miesiecy))
         wygasajace = float(moi.loc[maska, 'Zarobki_Numeryczne'].fillna(0).sum())
-    saldo = p.get("saldo")
     wynik = {
         "rocznie": round(teraz), "tygodniowo": round(teraz / 52),
         "zrodlo": "lista płac klubu" if p.get("place_rocznie") else "suma pensji zawodników",
         "zawodnicy_rocznie": round(zawodnicy_rocznie),
         "wygasajace_rocznie": round(wygasajace),
         "po_wygasnieciu_rocznie": round(max(0.0, teraz - wygasajace)),
-        "saldo": saldo,
-        "procent_salda": round(teraz / saldo, 3) if saldo and saldo > 0 else None,
         "liga": None,
     }
     # na tle ligi: kluby z ta sama liga co moj klub (wg danych zawodnikow), suma pensji ich zawodnikow

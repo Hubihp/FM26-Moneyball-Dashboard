@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { api, type Wiersz, type ZapytanieRankingu } from '../api';
 import { eur, formatuj, kolorWyniku } from '../format';
 import HistoriaZawodnika from './HistoriaZawodnika';
-import NaTleMojego from './NaTleMojego';
 import RozbicieWyniku from './RozbicieWyniku';
 import { useMenuZawodnika } from './MenuZawodnika';
 import Pizza from './Pizza';
@@ -16,7 +15,6 @@ type Props = {
   zapytanie: ZapytanieRankingu;
   wersja: number;
   mojKlubUid: number | null | undefined;
-  mojKlub?: string | null;
   ulubiona: boolean;
   przelaczUlubiona: () => void;
   zamknij: () => void;
@@ -89,7 +87,9 @@ function SekcjaFM({ id, w, zapytanie, wersja }: { id: string; w: Wiersz; zapytan
   );
 }
 
-export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubUid, mojKlub, ulubiona, przelaczUlubiona, zamknij,
+const PROG_WZMOCNIENIA = 3;     // jak analiza.PROG_WZMOCNIENIA
+
+export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubUid, ulubiona, przelaczUlubiona, zamknij,
   otworz, dodajDoPorownania, poprzedni, nastepny, licznik }: Props) {
   const menu = useMenuZawodnika();
   // strzalki w lewo / prawo: poprzedni i nastepny zawodnik z tabeli (nie w polach tekstowych)
@@ -116,6 +116,18 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
   });
   const moiNaPozycji = zMoim.data?.moi ?? [];
   const idsRadaru = porownanyZ ? [id!, porownanyZ] : [id!];
+  // werdykt wobec wybranego zawodnika mojego klubu: wzmocnienie przy SCORE wyzszym o co najmniej 3 (jak dawniej
+  // wobec najlepszego), podobny poziom w granicach 3, inaczej nie wzmacnia
+  const wybranyMoj = moiNaPozycji.find((m) => String(m['ID']) === porownanyZ);
+  const werdykt = (() => {
+    const ja = wiersz?.['SCORE'];
+    const jego = wybranyMoj?.['SCORE'];
+    if (!wybranyMoj || typeof ja !== 'number' || typeof jego !== 'number') return null;
+    const roznica = ja - jego;
+    const [tekst, kolor] = roznica >= PROG_WZMOCNIENIA ? ['Wzmocnienie', 'teal']
+      : roznica > -PROG_WZMOCNIENIA ? ['Podobny poziom', 'yellow'] : ['Nie wzmacnia', 'red'];
+    return { tekst, kolor, roznica, jego, nazwa: wybranyMoj['Piłkarz'] };
+  })();
   const radar = useQuery({
     queryKey: ['radar', wersja, zapytanie.pozycja, idsRadaru, zapytanie.filtry.kandydaci],
     queryFn: () => api.radar(zapytanie.pozycja, idsRadaru, true),
@@ -234,7 +246,6 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
 
           {id && <RozbicieWyniku id={id} zapytanie={zapytanie} wersja={wersja} />}
 
-          {!moj(w) && <NaTleMojego id={id} zapytanie={zapytanie} wersja={wersja} mojKlub={mojKlub} />}
 
 
           <Group grow>
@@ -255,6 +266,18 @@ export default function KartaZawodnika({ id, wiersz, zapytanie, wersja, mojKlubU
                   label: `${String(m['Piłkarz'])} (SCORE ${formatuj(m['SCORE'], 'score')})` }))} />
             )}
           </Group>
+          {werdykt && (
+            <Group gap="sm">
+              <Badge size="lg" variant="light" color={werdykt.kolor}>{werdykt.tekst}</Badge>
+              <Text size="sm">
+                SCORE: <b>{formatuj(w['SCORE'], 'score')}</b> wobec <b>{formatuj(werdykt.jego, 'score')}</b>
+                {' '}({String(werdykt.nazwa)}) - różnica{' '}
+                <b style={{ color: werdykt.roznica >= 0 ? '#69db7c' : '#ff8787' }}>
+                  {werdykt.roznica > 0 ? '+' : ''}{formatuj(werdykt.roznica, 'dec1')}
+                </b>
+              </Text>
+            </Group>
+          )}
           {radar.isLoading && <Loader size="sm" />}
           {seria && radar.data && (
             <Pizza etykiety={radar.data.nazwy ?? radar.data.etykiety} kategorie={radar.data.kategorie}

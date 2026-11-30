@@ -347,8 +347,9 @@ export default function PanelBoczny(p: Props) {
                 przyspieszenie ×1,81, wytrzymałość ×1,73, skoczność ×1,56, potem przewidywanie, siła, pracowitość.<br />
                 <b>Ocena przedziałowa</b>: atrybut liczy się tak, jak działa w silniku - np. pracowitość daje prawie
                 wszystko do 12, a wyżej nic; szybkość zyskuje w całym zakresie.<br />
-                <b>Wady</b>: kolumna z atrybutami poniżej 6, które najbardziej obniżają wygrane (szybkość,
-                przyspieszenie, wytrzymałość, siła, przewidywanie, pracowitość).
+                <b>Bez zawodników z wadami</b>: znikają zawodnicy z którymś z atrybutów najbardziej obniżających
+                wygrane poniżej 6 (szybkość, przyspieszenie, wytrzymałość, siła, przewidywanie, pracowitość). Nad tabelą
+                widać, ilu ukryto.
               </>}>
               <div style={{ marginTop: 8 }}>
                 <Przelacznik etykieta="Wagi wg testów silnika" checked={filtry.silnik_fm}

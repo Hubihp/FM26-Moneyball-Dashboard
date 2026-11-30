@@ -35,7 +35,7 @@ class Filtry:
     min_score_kandydata: float = 60.0
     kandydaci_z: list = field(default_factory=list)  # pozycje, z ktorych pochodza kandydaci (puste = wszystkie)
     rola_fm: str | None = None           # rola FM do oceny z atrybutow (None = najlepsza rola pozycji)
-    silnik_fm: bool = True               # wagi atrybutow wg testow silnika meczowego (FM-Arena)
+    silnik_fm: bool = True               # testy silnika FM27: wagi, ocena przedzialowa, bez zawodnikow z wadami
     home_grown: str | None = None        # "kraj" - wychowanek kraju mojego klubu (albo klubu), "klub" - mojego klubu
 
 
@@ -215,6 +215,9 @@ def dolacz_kandydatow(pula, wszyscy, pozycja, z_pozycji=()):
 def filtruj(pula, filtry, data_gry=None, moj_klub_uid=None):
     """Zastosowanie filtrow; zwraca widok posortowany malejaco po SCORE."""
     wynik = pula
+    if filtry.silnik_fm and 'Wady' in wynik.columns:
+        # testy silnika: zawodnicy z wadami (kluczowy atrybut < 6, fm_gra.wady) znikaja z tabeli
+        wynik = wynik[wynik['Wady'].fillna('') == '']
     if filtry.wiek and 'Wiek' in wynik.columns:
         wynik = wynik[wynik['Wiek'].between(*filtry.wiek)]
     if filtry.cena is not None:
@@ -329,9 +332,6 @@ def kolumny_tabeli(pozycja, pula):
         if 'Ocena roli bez piłki' in pula.columns and pula['Ocena roli bez piłki'].notna().any():
             _wstaw_po(nazwy, 'Rola bez piłki', 'Ocena roli')
             _wstaw_po(nazwy, 'Ocena roli bez piłki', 'Rola bez piłki')
-    if 'Wady' in pula.columns and (pula['Wady'].fillna('') != '').any():
-        _wstaw_po(nazwy, 'Wady', 'Ocena roli bez piłki' if 'Ocena roli bez piłki' in nazwy else
-                  ('Ocena roli' if 'Ocena roli' in nazwy else 'Wiek'))
     if 'Klauzula' in pula.columns and pula['Klauzula'].notna().any():
         _wstaw_po(nazwy, 'Klauzula', 'Cena')
     if 'HG' in pula.columns and pula['HG'].notna().any():

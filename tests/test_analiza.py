@@ -157,3 +157,11 @@ def test_kategorie_statystyk_pizzy():
     assert k("Celność podań (%)") == "Podania" and k("Próby podań/90") == "Podania"
     assert k("Obrony chwytem (%)") == "Bramkarz" and k("Udane odbiory/90") == "Obrona"
     assert k("Sprinty/90") == "Inne"
+
+
+def test_testy_silnika_ukrywaja_zawodnikow_z_wadami():
+    pula = analiza.wzbogac(_pula(), DZIS).assign(Wady=["Szybkość 4", "", "", "", ""])
+    z_silnikiem = analiza.filtruj(pula, analiza.Filtry(silnik_fm=True, bez_ceny=True), DZIS)
+    bez = analiza.filtruj(pula, analiza.Filtry(silnik_fm=False, bez_ceny=True), DZIS)
+    assert len(bez) - len(z_silnikiem) == 1 and "Szybkość 4" not in set(z_silnikiem['Wady'])
+    assert 'Wady' not in [k['pole'] for k in analiza.kolumny_tabeli("Napastnik", pula)]

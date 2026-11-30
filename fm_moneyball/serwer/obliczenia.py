@@ -6,6 +6,7 @@ nie przeliczaja modelu.
 import json
 import threading
 from collections import OrderedDict
+from dataclasses import replace
 from datetime import date
 
 import pandas as pd
@@ -222,7 +223,8 @@ class Obliczenia:
                 "atrybuty_kluczowe": kluczowe}
 
     def wynik_i_filtr(self, z: RankingModel):
-        """-> (policzona pula, widoczni po filtrach z Pareto, pominiete, model wyceny, ukryci z mojego klubu)"""
+        """-> (policzona pula, widoczni po filtrach z Pareto, pominiete, model wyceny,
+        {"moj_klub": ukryci z mojego klubu, "wady": ukryci przez wady})"""
         policzona, pominiete, model_wyceny = self.policz(z.pozycja, z.wagi, z.ignoruj_mnoznik, z.k_baza,
                                                          z.filtry.kandydaci, z.filtry.kandydaci_z)
         filtry = analiza.Filtry(**z.filtry.model_dump())
@@ -230,12 +232,18 @@ class Obliczenia:
             policzona = fm_gra.dolicz_role(policzona, z.pozycja, filtry.rola_fm, filtry.silnik_fm)
         moj_klub = self.stan.migawka()["meta"].get("moj_klub_uid")
         widoczni = analiza.filtruj(policzona, filtry, self.data_gry(), moj_klub)
+        # ilu zawodnikow ukryly wady (testy silnika) przy pozostalych filtrach - interfejs mowi o tym wprost
+        ukryci_wady = 0
+        if filtry.silnik_fm and 'Wady' in policzona.columns:
+            bez_wad = replace(filtry, silnik_fm=False)
+            ukryci_wady = len(analiza.filtruj(policzona, bez_wad, self.data_gry(), moj_klub)) - len(widoczni)
         ukryci_moi = 0
         if filtry.bez_mojego_klubu and moj_klub is not None:
             # ilu zawodnikow mojego klubu spelnia pozostale filtry - interfejs mowi o nich wprost
             filtry.bez_mojego_klubu = False
             ukryci_moi = len(analiza.filtruj(policzona, filtry, self.data_gry(), moj_klub)) - len(widoczni)
-        return policzona, analiza.oznacz_pareto(widoczni), pominiete, model_wyceny, ukryci_moi
+        return (policzona, analiza.oznacz_pareto(widoczni), pominiete, model_wyceny,
+                {"moj_klub": ukryci_moi, "wady": ukryci_wady})
 
 
 def kandydat(ramka):

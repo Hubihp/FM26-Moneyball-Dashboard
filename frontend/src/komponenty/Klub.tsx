@@ -92,16 +92,13 @@ function Pensje({ pl }: { pl: Place }) {
   return (
     <Card withBorder>
       <Title order={6} mb="xs">Pensje</Title>
-      <SimpleGrid cols={{ base: 2, md: 4 }}>
+      <SimpleGrid cols={{ base: 2, md: 3 }}>
         <Liczba etykieta="Wydatki na pensje (rocznie)" wartosc={eur(pl.rocznie)}
           opis={`${eur(pl.tygodniowo)} / tydz. Źródło: ${pl.zrodlo}${pl.zrodlo === 'lista płac klubu'
             ? ` (sama suma pensji zawodników: ${eur(pl.zawodnicy_rocznie)})` : ''}.`} />
         <Liczba etykieta="Po wygaśnięciu kontraktów (rocznie)" wartosc={eur(pl.po_wygasnieciu_rocznie)}
           kolor="teal"
           opis={`Gdy nie przedłużysz kontraktów kończących się w ciągu 12 miesięcy: o ${eur(roznica)} rocznie mniej (${eur(roznica / 52)} / tydz.).`} />
-        <Liczba etykieta="Pensje / saldo klubu" wartosc={pl.procent_salda === null ? '–' : `${Math.round(pl.procent_salda * 100)}%`}
-          kolor={pl.procent_salda !== null && pl.procent_salda > 1 ? 'red' : undefined}
-          opis={`Roczne wydatki na pensje wobec obecnego salda (${eur(pl.saldo)}). Powyżej 100% - roczne pensje przekraczają pieniądze na koncie.`} />
         <Liczba etykieta="Na tle ligi" wartosc={liga ? `${liga.miejsce}. z ${liga.klubow}` : '–'}
           opis={liga ? `${liga.nazwa}: roczne pensje zawodników pierwszej drużyny (${eur(liga.moje)}) wobec innych klubów ligi; mediana ligi ${eur(liga.mediana)}.` : 'Brak danych ligi.'} />
       </SimpleGrid>

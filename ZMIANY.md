@@ -3,6 +3,14 @@
 Opis każdej wersji trafia do wydania na GitHubie i do paska aktualizacji w programie
 (sekcja `## <wersja>`).
 
+## 2.11.1
+
+- „Wagi wg testów silnika”: zamiast kolumny „Wady” zawodnicy z wadami (kluczowy atrybut poniżej 6) znikają
+  z tabeli; nad tabelą widać, ilu ukryto.
+- Klub → Pensje: bez wskaźnika „Pensje / saldo klubu”.
+- Karta zawodnika: zamiast sekcji „Na tle twojego zawodnika” - po wybraniu zawodnika mojego klubu przy
+  wykresie pizza werdykt (wzmocnienie / podobny poziom / nie wzmacnia) i różnica SCORE.
+
 ## 2.11.0
 
 - Przełącznik „Wagi wg testów silnika” włącza też ocenę przedziałową (tabele 6-8 testu FM27: atrybut liczy się

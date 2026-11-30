@@ -117,7 +117,7 @@ export type Finanse = {
   } | null;
   place: {
     rocznie: number; tygodniowo: number; zrodlo: string; zawodnicy_rocznie: number; wygasajace_rocznie: number;
-    po_wygasnieciu_rocznie: number; saldo: number | null; procent_salda: number | null;
+    po_wygasnieciu_rocznie: number;
     liga: {
       nazwa: string; miejsce: number; klubow: number; mediana: number; moje: number;
       kluby: { klub: string | null; rocznie: number; zawodnikow: number; moj: boolean }[];
@@ -236,6 +236,7 @@ export type Ranking = {
   liczba_wszystkich: number;
   liczba_kandydatow: number;
   liczba_ukrytych_mojego_klubu: number;
+  liczba_ukrytych_wad?: number;      // ukryci przez wady (testy silnika, atrybut < 6)
   pominiete: string[];
   statystyki: string[];
   model_wyceny: ModelWyceny;

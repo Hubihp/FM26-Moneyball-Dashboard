@@ -475,6 +475,11 @@ export default function App() {
                   {filtry.kandydaci && (
                     <><span className="legenda-kandydat" /> kandydaci do przekwalifikowania z innych pozycji · </>
                   )}
+                  {rankingPozycji?.liczba_ukrytych_wad ? (
+                    <span title="Testy silnika: zawodnicy z szybkością, przyspieszeniem, wytrzymałością, siłą, przewidywaniem lub pracowitością poniżej 6 są ukryci. Wyłącz „Wagi wg testów silnika”, aby ich pokazać.">
+                      ukryto {rankingPozycji.liczba_ukrytych_wad} z wadami (atrybut &lt; 6) ·{' '}
+                    </span>
+                  ) : null}
                   kliknij nazwisko, aby otworzyć kartę · prawy przycisk na nagłówku kolumny - filtr · zaznacz do 4 zawodników do porównania
                 </Text>
                 {!rankingPozycji && !ranking.error && (
@@ -587,7 +592,6 @@ export default function App() {
         zapytanie={zapytanie}
         wersja={wersja}
         mojKlubUid={mojKlubUid}
-        mojKlub={s?.meta.moj_klub}
         ulubiona={!!wierszKarty && ulubione.has(kluczZawodnika(wierszKarty))}
         przelaczUlubiona={() => wierszKarty && przelaczUlubione(wierszKarty)}
         zamknij={() => setKarta(null)}
