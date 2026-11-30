@@ -78,5 +78,7 @@ def wygasajace_kontrakty(kadra, data_gry, miesiecy=12):
     wygasa = kadra[kadra['Wygasa_Data'].between(dzis, koniec)].sort_values('Wygasa_Data')
     return [{"Piłkarz": w['Piłkarz'], "Wygasa": w['Wygasa_Data'].date().isoformat(),
              "Płaca_tydzien": None if pd.isna(w.get('Zarobki_Numeryczne')) else round(float(w['Zarobki_Numeryczne']) / 52),
+             # pensja na 3 lata (np. przedluzenie umowy na obecnych warunkach); Zarobki_Numeryczne sa roczne
+             "Koszt_3_lata": None if pd.isna(w.get('Zarobki_Numeryczne')) else round(float(w['Zarobki_Numeryczne']) * 3),
              "Wiek": None if pd.isna(w.get('Wiek')) else int(w['Wiek'])}
             for _, w in wygasa.iterrows()]

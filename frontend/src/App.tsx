@@ -455,12 +455,12 @@ export default function App() {
                 {rankingPozycji ? ')' : ''}
               </Tabs.Tab>
               <Tabs.Tab value="lista">Lista życzeń {lista.length ? `(${lista.length})` : ''}</Tabs.Tab>
+              <Tabs.Tab value="porownanie">Porównanie {wybraniPozycji.length ? `(${wybraniPozycji.length})` : ''}</Tabs.Tab>
+              <Tabs.Tab value="wykresy">Wykresy</Tabs.Tab>
               {mojKlubUid !== null && mojKlubUid !== undefined && <Tabs.Tab value="kadra">Moja kadra</Tabs.Tab>}
               {mojKlubUid !== null && mojKlubUid !== undefined && <Tabs.Tab value="profil">Profil drużyny</Tabs.Tab>}
               {mojKlubUid !== null && mojKlubUid !== undefined && <Tabs.Tab value="mecze">Mecze</Tabs.Tab>}
               {mojKlubUid !== null && mojKlubUid !== undefined && <Tabs.Tab value="klub">Klub</Tabs.Tab>}
-              <Tabs.Tab value="porownanie">Porównanie {wybraniPozycji.length ? `(${wybraniPozycji.length})` : ''}</Tabs.Tab>
-              <Tabs.Tab value="wykresy">Wykresy</Tabs.Tab>
               <Tabs.Tab value="ligi">Ligi i kraje</Tabs.Tab>
               {ranking.isFetching && <Loader size="xs" ml="sm" mt={10} />}
             </Tabs.List>

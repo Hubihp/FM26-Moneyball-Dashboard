@@ -115,43 +115,8 @@ export type Finanse = {
     przychody_rocznie: number | null; place_tydzien: number | null; budzet_plac_tydzien: number | null;
     budzet_transferowy: number | null; prog_plac: number;
   } | null;
-  wygasajace: { Piłkarz: string; Wygasa: string; Płaca_tydzien: number | null; Wiek: number | null }[];
-};
-
-export type OsobaPersonelu = {
-  uid: string; nazwa: string; wiek: number | null; klub: string; stanowisko: string; druzyna: number;
-  placa_tydzien: number | null; kontrakt_do: string | null; oceny: Record<string, number | null>;
-  obszary: string[]; najlepszy_obszar: string | null; najlepsza_ocena: number | null;
-};
-
-export type ObszarSztabu = { obszar: string; moja: number | null; kto: string | null; kto_uid: string | null;
-  mediana_ligi: number | null; najlepsza_ligi: number | null; miejsce: number | null; klubow: number; luka: boolean };
-
-export type Personel = {
-  sztab: OsobaPersonelu[];
-  obszary: ObszarSztabu[];                       // pierwsza druzyna
-  druzyny: Record<string, ObszarSztabu[]>;       // slot druzyny -> obszary jej sztabu
-  nazwy_druzyn: Record<string, string>;
-  kandydaci: Record<string, OsobaPersonelu[]>;
-  obszary_opis: Record<string, string[]>;
-  liga_klubow: number;
-};
-
-export type ZapytanieSzukajPersonelu = {
-  stanowiska: string[]; min_atrybuty: Record<string, number>; wiek: [number, number] | null;
-  maks_placa: number | null; szukaj: string; bez_menedzerow: boolean; bez_mojego: boolean; charakter: string[];
-  sortuj?: string | null; limit?: number;
-};
-
-export type PracownikWyszukiwarki = {
-  uid: string; nazwa: string; wiek: number | null; klub: string; klub_uid: number | null; stanowisko: string;
-  druzyna: number; placa_tydzien: number | null; kontrakt_do: string | null; kontrakt: boolean; menedzer: boolean;
-  moj: boolean; atrybuty: Record<string, number>; charakter: string | null;
-};
-
-export type WynikSzukajPersonelu = {
-  liczba: number; wszystkich: number; wyniki: PracownikWyszukiwarki[]; atrybuty: Record<string, string>;
-  stanowiska: string[]; charaktery: string[]; zestawy: Record<string, string[]>;
+  wygasajace: { Piłkarz: string; Wygasa: string; Płaca_tydzien: number | null; Koszt_3_lata: number | null;
+    Wiek: number | null }[];
 };
 
 export type PunktHistorii = {
@@ -553,8 +518,6 @@ export const api = {
   mecze: () => zadanie<{ mecze: Mecz[]; najblizsze: Mecz[]; podsumowanie: PodsumowanieMeczow; ma_dane: boolean;
     prog_szczescia: number }>('/api/mecze'),
   finanse: () => zadanie<Finanse>('/api/finanse'),
-  personel: () => zadanie<Personel>('/api/personel'),
-  szukajPersonelu: (body: ZapytanieSzukajPersonelu) => post<WynikSzukajPersonelu>('/api/personel/szukaj', body),
   rywal: (body: { uid: string; ignoruj_mnoznik: boolean; k_baza: number }) => post<RaportRywala>('/api/rywal', body),
   taktykaZGry: () => zadanie<{ taktyki: TaktykaZGry[]; uwaga: string }>('/api/taktyka-z-gry'),
   profilDruzyny: (body: { wagi: Record<string, Record<string, number>>; ignoruj_mnoznik: boolean; k_baza: number;

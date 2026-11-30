@@ -3,6 +3,14 @@
 Opis każdej wersji trafia do wydania na GitHubie i do paska aktualizacji w programie
 (sekcja `## <wersja>`).
 
+## 2.10.0
+
+- Usunięto personel i wyszukiwarkę personelu z karty „Klub” (zostają finanse).
+- Moja kadra → Pozycje: płaca tygodniowa i pensje do końca kontraktu przy każdym zawodniku.
+- Klub → Finanse: kontrakty wygasające w ciągu 12 miesięcy mają koszt pensji na 3 lata (np. przy przedłużeniu
+  umowy na obecnych warunkach) i jego sumę.
+- Kolejność kart: Ranking, Lista życzeń, Porównanie, Wykresy, Moja kadra, Profil drużyny, Mecze, Klub, Ligi i kraje.
+
 ## 2.9.2
 
 - Moja kadra → Taktyka: podpisy pod żetonami wyglądają tak samo z piłką i bez piłki (nazwisko, pod nim SCORE

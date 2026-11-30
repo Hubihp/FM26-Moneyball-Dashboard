@@ -553,13 +553,16 @@ def znajdz_zawodnika(pula, klucz, pilkarz=""):
 # --- moja kadra -----------------------------------------------------------------------------------
 POLA_KADRY = ['ID', 'Piłkarz', 'Klub', 'Klub_UID', 'Liga', 'Wiek', 'Pozycja', 'Preferowana noga', 'Minuty', 'SCORE',
               'Percentyl', 'Wartość_Numeryczna', 'Zarobki_Numeryczne', 'Wygasa_Data', 'Lata_kontraktu',
-              'Wypożyczony', 'Koszt', 'Okazje', 'Drużyna', 'Drużyna_slot']
+              'Wypożyczony', 'Koszt', 'Okazje', 'Drużyna', 'Drużyna_slot', 'Pensje_do_końca']
 
 
 def moja_kadra(pozycja, pula_policzona, moj_klub_uid, data_gry=None, tylko_pierwsza=True):
     """Moi zawodnicy na pozycji na tle puli: najlepszy SCORE, sredni wiek, konczace sie kontrakty."""
     pula = wzbogac(pula_policzona, data_gry)
     moi = moi_zawodnicy(pula, moj_klub_uid, tylko_pierwsza).sort_values('SCORE', ascending=False)
+    if {'Zarobki_Numeryczne', 'Lata_kontraktu'} <= set(moi.columns):
+        # pensje do konca kontraktu: roczna pensja x pozostale lata umowy
+        moi = moi.assign(**{'Pensje_do_końca': moi['Zarobki_Numeryczne'].astype(float) * moi['Lata_kontraktu'].astype(float)})
     wszyscy_moi = moi_zawodnicy(pula, moj_klub_uid, False)
     return {
         "pozycja": pozycja,

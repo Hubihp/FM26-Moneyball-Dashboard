@@ -1,12 +1,9 @@
-import { Alert, Badge, Card, Group, Loader, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, Title, Tooltip } from '@mantine/core';
+import { Alert, Card, Group, Loader, SimpleGrid, Stack, Table, Text, Title, Tooltip } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 
-import { api, type MiesiacFinansow, type ObszarSztabu, type OsobaPersonelu } from '../api';
+import { api, type MiesiacFinansow } from '../api';
 import { eur, formatuj } from '../format';
-import { SZEROKOSC } from '../wyglad';
 import Wykres from './Wykres';
-import WyszukiwarkaPersonelu from './WyszukiwarkaPersonelu';
 
 const KOLOR_STATUSU: Record<string, string> = { ok: 'teal', uwaga: 'yellow', 'błąd': 'red' };
 
@@ -128,18 +125,20 @@ function Finanse({ wersja }: { wersja: number }) {
           <Title order={6}>Kontrakty wygasające w ciągu 12 miesięcy</Title>
           <Text size="xs" c="dimmed">
             Ich płace ({eur(f.wygasajace.reduce((a, x) => a + (x.Płaca_tydzien ?? 0), 0))} / tydz.) zwolnią się
-            z budżetu, jeśli nie przedłużysz umów.
+            z budżetu, jeśli nie przedłużysz umów. Koszt 3 lat - ile kosztowałoby przedłużenie o 3 lata przy obecnej
+            pensji (razem {eur(f.wygasajace.reduce((a, x) => a + (x.Koszt_3_lata ?? 0), 0))}).
           </Text>
-          <Table striped maw={640}>
+          <Table striped maw={820}>
             <Table.Thead>
               <Table.Tr><Table.Th>Piłkarz</Table.Th><Table.Th ta="right">Wiek</Table.Th><Table.Th>Wygasa</Table.Th>
-                <Table.Th ta="right">Płaca / tydz.</Table.Th></Table.Tr>
+                <Table.Th ta="right">Płaca / tydz.</Table.Th><Table.Th ta="right">Koszt pensji (3 lata)</Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {f.wygasajace.map((x) => (
                 <Table.Tr key={x.Piłkarz + x.Wygasa}>
                   <Table.Td>{x.Piłkarz}</Table.Td><Table.Td ta="right">{x.Wiek ?? '–'}</Table.Td>
                   <Table.Td>{formatuj(x.Wygasa, 'data')}</Table.Td><Table.Td ta="right">{eur(x.Płaca_tydzien)}</Table.Td>
+                  <Table.Td ta="right">{eur(x.Koszt_3_lata)}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -154,186 +153,6 @@ function Finanse({ wersja }: { wersja: number }) {
   );
 }
 
-const ocenaKolor = (x: number | null | undefined) =>
-  x === null || x === undefined ? undefined : x >= 16 ? '#69db7c' : x >= 12 ? undefined : '#ff8787';
-
-function TabelaOsob({ osoby, obszar, zKlubem }: { osoby: OsobaPersonelu[]; obszar?: string; zKlubem?: boolean }) {
-  return (
-    <Table striped>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th>Osoba</Table.Th>
-          {zKlubem && <Table.Th>Klub</Table.Th>}
-          <Table.Th>Stanowisko</Table.Th>
-          <Table.Th ta="right">Wiek</Table.Th>
-          <Table.Th>{obszar ? `Ocena: ${obszar}` : 'Najlepszy obszar'}</Table.Th>
-          <Table.Th ta="right">Płaca / tydz.</Table.Th>
-          <Table.Th>Kontrakt do</Table.Th>
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        {osoby.map((o) => {
-          const ocena = obszar ? o.oceny[obszar] : o.najlepsza_ocena;
-          return (
-            <Table.Tr key={o.uid}>
-              <Table.Td>{o.nazwa}</Table.Td>
-              {zKlubem && <Table.Td>{o.klub}</Table.Td>}
-              <Table.Td>{o.stanowisko}</Table.Td>
-              <Table.Td ta="right">{o.wiek ?? '–'}</Table.Td>
-              <Table.Td>
-                <b style={{ color: ocenaKolor(ocena) }}>{ocena === null || ocena === undefined ? '–' : formatuj(ocena, 'dec1')}</b>
-                {!obszar && o.najlepszy_obszar ? ` · ${o.najlepszy_obszar}` : ''}
-              </Table.Td>
-              <Table.Td ta="right">{eur(o.placa_tydzien)}</Table.Td>
-              <Table.Td>{formatuj(o.kontrakt_do, 'data')}</Table.Td>
-            </Table.Tr>
-          );
-        })}
-      </Table.Tbody>
-    </Table>
-  );
-}
-
-function TabelaObszarow({ obszary, opis }: { obszary: ObszarSztabu[]; opis: Record<string, string[]> }) {
-  return (
-    <Table maw={980}>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th>Obszar</Table.Th><Table.Th ta="right">Sztab</Table.Th><Table.Th>Kto</Table.Th>
-          <Table.Th ta="right">Mediana ligi</Table.Th><Table.Th ta="right">Najlepszy w lidze</Table.Th>
-          <Table.Th ta="right">Miejsce</Table.Th><Table.Th />
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        {obszary.map((o) => (
-          <Table.Tr key={o.obszar}>
-            <Table.Td>
-              <Tooltip label={`Atrybuty: ${(opis[o.obszar] ?? []).join(', ')}`}><span>{o.obszar}</span></Tooltip>
-            </Table.Td>
-            <Table.Td ta="right"><b style={{ color: ocenaKolor(o.moja) }}>{formatuj(o.moja, 'dec1')}</b></Table.Td>
-            <Table.Td>{o.kto ?? 'brak osoby'}</Table.Td>
-            <Table.Td ta="right">{formatuj(o.mediana_ligi, 'dec1')}</Table.Td>
-            <Table.Td ta="right">{formatuj(o.najlepsza_ligi, 'dec1')}</Table.Td>
-            <Table.Td ta="right">{o.miejsce ? `${o.miejsce}/${o.klubow}` : '–'}</Table.Td>
-            <Table.Td>{o.luka ? <Badge color="red" variant="light">luka</Badge> : null}</Table.Td>
-          </Table.Tr>
-        ))}
-      </Table.Tbody>
-    </Table>
-  );
-}
-
-// Wybrany obszar: obecny najlepszy czlowiek pierwszej druzyny obok kandydatow z innych klubow
-function Wzmocnienie({ p }: { p: PersonelDane }) {
-  const pierwszaLuka = p.obszary.find((o) => o.luka)?.obszar ?? p.obszary[0]?.obszar ?? null;
-  const [obszar, setObszar] = useState<string | null>(pierwszaLuka);
-  const o = p.obszary.find((x) => x.obszar === obszar);
-  const obecny = p.sztab.find((m) => m.uid === o?.kto_uid);
-  const kandydaci = obszar ? p.kandydaci[obszar] ?? [] : [];
-  return (
-    <Stack gap="xs">
-      <Title order={6}>Wzmocnij obszar</Title>
-      <Group align="flex-end" gap="lg">
-        <Select w={SZEROKOSC.szeroka} label="Obszar" allowDeselect={false} value={obszar} onChange={setObszar}
-          data={p.obszary.map((x) => ({ value: x.obszar, label: `${x.obszar}${x.luka ? ' (luka)' : ''}` }))} />
-        {o && (
-          <Card withBorder miw={SZEROKOSC.szeroka}>
-            <Text size="xs" c="dimmed">Obecnie w pierwszej drużynie</Text>
-            {obecny ? (
-              <Group gap="lg">
-                <Text fw={600}>{obecny.nazwa}</Text>
-                <Text size="sm">{obecny.stanowisko}, {obecny.wiek ?? '–'} lat</Text>
-                <Text size="sm">ocena <b style={{ color: ocenaKolor(o.moja) }}>{formatuj(o.moja, 'dec1')}</b></Text>
-                <Text size="sm">{eur(obecny.placa_tydzien)} / tydz.</Text>
-              </Group>
-            ) : <Text fw={600}>brak osoby w tym obszarze</Text>}
-          </Card>
-        )}
-      </Group>
-      {kandydaci.length ? (
-        <Table striped>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Kandydat</Table.Th><Table.Th>Klub</Table.Th><Table.Th>Stanowisko</Table.Th>
-              <Table.Th ta="right">Wiek</Table.Th><Table.Th ta="right">Ocena: {obszar}</Table.Th>
-              <Table.Th ta="right">Różnica</Table.Th><Table.Th ta="right">Płaca / tydz.</Table.Th>
-              <Table.Th ta="right">Płaca vs obecny</Table.Th><Table.Th>Kontrakt do</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {kandydaci.map((k) => {
-              const ocena = obszar ? k.oceny[obszar] : null;
-              const roznica = ocena !== null && ocena !== undefined ? ocena - (o?.moja ?? 0) : null;
-              const placa = k.placa_tydzien !== null && obecny?.placa_tydzien !== null && obecny
-                ? k.placa_tydzien - (obecny.placa_tydzien ?? 0) : null;
-              return (
-                <Table.Tr key={k.uid}>
-                  <Table.Td>{k.nazwa}</Table.Td><Table.Td>{k.klub}</Table.Td><Table.Td>{k.stanowisko}</Table.Td>
-                  <Table.Td ta="right">{k.wiek ?? '–'}</Table.Td>
-                  <Table.Td ta="right"><b style={{ color: ocenaKolor(ocena) }}>{formatuj(ocena, 'dec1')}</b></Table.Td>
-                  <Table.Td ta="right" style={{ color: '#69db7c' }}>{roznica === null ? '–' : `+${formatuj(roznica, 'dec1')}`}</Table.Td>
-                  <Table.Td ta="right">{eur(k.placa_tydzien)}</Table.Td>
-                  <Table.Td ta="right" style={{ color: placa === null ? undefined : placa > 0 ? '#ff8787' : '#69db7c' }}>
-                    {placa === null ? '–' : `${placa > 0 ? '+' : ''}${eur(placa)}`}
-                  </Table.Td>
-                  <Table.Td>{formatuj(k.kontrakt_do, 'data')}</Table.Td>
-                </Table.Tr>
-              );
-            })}
-          </Table.Tbody>
-        </Table>
-      ) : <Text size="sm" c="dimmed">Nikt z innych klubów nie jest w tym obszarze lepszy od Twojego sztabu.</Text>}
-    </Stack>
-  );
-}
-
-type PersonelDane = NonNullable<ReturnType<typeof api.personel> extends Promise<infer T> ? T : never>;
-
-function Personel({ wersja }: { wersja: number }) {
-  const dane = useQuery({ queryKey: ['personel', wersja], queryFn: api.personel, staleTime: Infinity, retry: false });
-  const [druzyna, setDruzyna] = useState('0');
-  if (dane.isLoading) {
-    return (
-      <Group gap="sm"><Loader size="sm" /><Text size="sm">Odczyt personelu z zapisu gry (ok. 20 s, tylko za pierwszym razem)...</Text></Group>
-    );
-  }
-  if (dane.error) return <Alert color="red">{(dane.error as Error).message}</Alert>;
-  const p = dane.data;
-  if (!p) return null;
-  const sloty = Object.keys(p.druzyny ?? { 0: [] }).sort((a, b) => Number(a) - Number(b));
-  const nazwa = (s: string) => p.nazwy_druzyn?.[s] ?? (s === '0' ? 'Pierwsza drużyna' : `Drużyna ${Number(s) + 1}`);
-  const obszary = p.druzyny?.[druzyna] ?? p.obszary;
-  const sztab = p.sztab.filter((m) => String(m.druzyna) === druzyna);
-  return (
-    <Stack gap="md">
-      <SegmentedControl w="fit-content" value={druzyna} onChange={setDruzyna}
-        data={sloty.map((s) => ({ value: s, label: `${nazwa(s)} (${p.sztab.filter((m) => String(m.druzyna) === s).length})` }))} />
-      <Title order={6}>Sztab: {nazwa(druzyna)} na tle tej samej drużyny w klubach ligi ({p.liga_klubow} klubów)</Title>
-      <Text size="xs" c="dimmed">
-        Ocena obszaru: najlepsza osoba sztabu tej drużyny w danym obszarze, w skali 1-20 (średnia atrybutów obszaru);
-        liga - najlepsi w tej samej drużynie każdego klubu ligi. Luka: poniżej mediany ligi.
-      </Text>
-      <TabelaObszarow obszary={obszary} opis={p.obszary_opis} />
-      {druzyna === '0' && <Wzmocnienie p={p} />}
-      <Title order={6}>Sztab: {nazwa(druzyna)} ({sztab.length} osób)</Title>
-      <TabelaOsob osoby={sztab} />
-      <Text size="xs" c="dimmed">
-        Atrybuty personelu biblioteka fmsave czyta w skali 1-100 i oznacza jako niepotwierdzone; program dzieli je przez 5
-        (gra pokazuje 1-20). Pomija zarząd i lekarzy. Najlepszy obszar osoby liczy się tylko z obszarów jej stanowiska.
-      </Text>
-    </Stack>
-  );
-}
-
 export default function Klub({ wersja }: { wersja: number }) {
-  const [widok, setWidok] = useState<'finanse' | 'personel' | 'szukaj'>('finanse');
-  return (
-    <Stack gap="md">
-      <SegmentedControl w="fit-content" value={widok} onChange={(v) => setWidok(v as 'finanse' | 'personel' | 'szukaj')}
-        data={[{ value: 'finanse', label: 'Finanse' }, { value: 'personel', label: 'Personel' },
-          { value: 'szukaj', label: 'Wyszukiwarka personelu' }]} />
-      {widok === 'finanse' ? <Finanse wersja={wersja} /> : widok === 'personel' ? <Personel wersja={wersja} />
-        : <WyszukiwarkaPersonelu wersja={wersja} />}
-    </Stack>
-  );
+  return <Finanse wersja={wersja} />;
 }

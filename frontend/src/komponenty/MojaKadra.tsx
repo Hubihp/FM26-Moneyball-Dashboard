@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { lazy, Suspense, useState } from 'react';
 
 import { api, type Filtry, type Kadra, type Stan, type Wiersz, type ZapytanieRankingu } from '../api';
-import { formatuj } from '../format';
+import { eur, formatuj } from '../format';
 import { usePamiec } from '../pamiec';
 import Nastepca from './Nastepca';
 import type { Ustawienia } from './PanelBoczny';
@@ -114,7 +114,9 @@ function WidokPozycji({ wersja, szukajNastepcy, otworz, zapytanieDla, mojKlubUid
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Piłkarz</Table.Th><Table.Th>Wiek</Table.Th><Table.Th>SCORE</Table.Th>
-                    <Table.Th>Minuty</Table.Th><Table.Th>Kontrakt do</Table.Th><Table.Th />
+                    <Table.Th>Minuty</Table.Th><Table.Th>Kontrakt do</Table.Th>
+                    <Table.Th ta="right">Płaca / tydz.</Table.Th>
+                    <Table.Th ta="right" title="Roczna pensja × lata do końca kontraktu">Pensje do końca</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -129,15 +131,7 @@ function WidokPozycji({ wersja, szukajNastepcy, otworz, zapytanieDla, mojKlubUid
                           ) : null}
                         </Text>
                         {z['Pozycja'] ? <Text size="xs" c="dimmed">pozycje: {String(z['Pozycja'])}</Text> : null}
-                      </Table.Td>
-                      <Table.Td>{formatuj(z['Wiek'], 'int')}</Table.Td>
-                      <Table.Td>{formatuj(z['SCORE'], 'score')}</Table.Td>
-                      <Table.Td>{formatuj(z['Minuty'], 'int')}</Table.Td>
-                      <Table.Td c={typeof z['Lata_kontraktu'] === 'number' && z['Lata_kontraktu'] <= 1 ? 'orange' : undefined}>
-                        {formatuj(z['Wygasa_Data'], 'data')}
-                      </Table.Td>
-                      <Table.Td>
-                        <Button size="compact-xs" variant="light" title="Zawodnicy o najbardziej podobnym stylu gry"
+                        <Button size="compact-xs" variant="light" mt={4} title="Zawodnicy o najbardziej podobnym stylu gry"
                           onClick={(e) => {
                             e.stopPropagation();
                             setNastepcaDla({ pozycja: p.pozycja, id: String(z['ID']), pilkarz: String(z['Piłkarz']) });
@@ -145,6 +139,16 @@ function WidokPozycji({ wersja, szukajNastepcy, otworz, zapytanieDla, mojKlubUid
                           Następca
                         </Button>
                       </Table.Td>
+                      <Table.Td>{formatuj(z['Wiek'], 'int')}</Table.Td>
+                      <Table.Td>{formatuj(z['SCORE'], 'score')}</Table.Td>
+                      <Table.Td>{formatuj(z['Minuty'], 'int')}</Table.Td>
+                      <Table.Td c={typeof z['Lata_kontraktu'] === 'number' && z['Lata_kontraktu'] <= 1 ? 'orange' : undefined}>
+                        {formatuj(z['Wygasa_Data'], 'data')}
+                      </Table.Td>
+                      <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                        {typeof z['Zarobki_Numeryczne'] === 'number' ? eur(z['Zarobki_Numeryczne'] / 52) : '–'}
+                      </Table.Td>
+                      <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>{formatuj(z['Pensje_do_końca'], 'eur')}</Table.Td>
                     </Table.Tr>
                   ))}
                 </Table.Tbody>
