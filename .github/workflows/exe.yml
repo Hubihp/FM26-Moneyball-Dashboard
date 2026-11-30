@@ -60,8 +60,9 @@ jobs:
       - name: Test dymny interfejsu (przegladarka, dane demo)
         run: |
           npx --prefix frontend playwright install --with-deps chromium
-          export HOME="$RUNNER_TEMP/dom"; mkdir -p "$HOME"
-          python -m fm_moneyball --bez-przegladarki --port 8765 > "$RUNNER_TEMP/serwer.log" 2>&1 &
+          # osobny katalog domowy tylko dla serwera (czyste dane programu); przegladarka zostaje w ~/.cache
+          mkdir -p "$RUNNER_TEMP/dom"
+          HOME="$RUNNER_TEMP/dom" python -m fm_moneyball --bez-przegladarki --port 8765 > "$RUNNER_TEMP/serwer.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8765/api/stan > /dev/null && break; sleep 1; done
           cd frontend && node e2e/smoke.mjs http://127.0.0.1:8765 || { cat "$RUNNER_TEMP/serwer.log"; exit 1; }
 
