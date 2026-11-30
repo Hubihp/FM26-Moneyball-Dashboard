@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { lazy, Suspense, useState } from 'react';
 
 import { api, type Filtry, type Kadra, type Stan, type Wiersz, type ZapytanieRankingu } from '../api';
-import { eur, formatuj } from '../format';
+import { eur, formatuj, kolorWyniku } from '../format';
 import { usePamiec } from '../pamiec';
 import Nastepca from './Nastepca';
 import type { Ustawienia } from './PanelBoczny';
@@ -110,27 +110,39 @@ function WidokPozycji({ wersja, szukajNastepcy, otworz, zapytanieDla, mojKlubUid
               )}
             </Group>
             {p.zawodnicy.length > 0 ? (
-              <Table striped>
+              <Table striped className="tabela-kadry" layout="fixed" horizontalSpacing={8}>
+                {/* stale szerokosci kolumn - te same we wszystkich kartach pozycji, wiec kolumny sa rowne */}
+                <colgroup>
+                  <col style={{ width: '27%' }} /><col style={{ width: '10%' }} /><col style={{ width: '8%' }} />
+                  <col style={{ width: '10%' }} /><col style={{ width: '14%' }} /><col style={{ width: '15%' }} />
+                  <col style={{ width: '16%' }} />
+                </colgroup>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Piłkarz</Table.Th><Table.Th>Wiek</Table.Th><Table.Th>SCORE</Table.Th>
-                    <Table.Th>Minuty</Table.Th><Table.Th>Kontrakt do</Table.Th>
+                    <Table.Th>Piłkarz</Table.Th>
+                    <Table.Th ta="center">SCORE</Table.Th>
+                    <Table.Th ta="right">Wiek</Table.Th>
+                    <Table.Th ta="right">Minuty</Table.Th>
                     <Table.Th ta="right">Płaca / tydz.</Table.Th>
-                    <Table.Th ta="right" title="Roczna pensja × lata do końca kontraktu">Pensje do końca</Table.Th>
+                    <Table.Th ta="right">Kontrakt</Table.Th>
+                    <Table.Th ta="right" title="Roczna pensja × lata do końca kontraktu">Pensja do końca</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {p.zawodnicy.map((z) => (
+                  {p.zawodnicy.map((z) => {
+                    const score = typeof z['SCORE'] === 'number' ? z['SCORE'] : null;
+                    const konczy = typeof z['Lata_kontraktu'] === 'number' && z['Lata_kontraktu'] <= 1;
+                    return (
                     <Table.Tr key={String(z['ID'])} style={{ cursor: 'pointer' }} onClick={() => otworz(p.pozycja, String(z['ID']), z)}
                       onContextMenu={(e) => menu.otworzMenu(e, { id: String(z['ID']), pozycja: p.pozycja, pilkarz: String(z['Piłkarz'] ?? ''), wiersz: z })}>
                       <Table.Td>
-                        <Text size="sm" fw={600}>
-                          {String(z['Piłkarz'])}{' '}
+                        <Text size="sm" fw={600} truncate title={String(z['Piłkarz'])}>{String(z['Piłkarz'])}</Text>
+                        <Group gap={6} wrap="nowrap" mt={2}>
+                          {z['Pozycja'] ? <Text size="xs" c="dimmed" truncate>{String(z['Pozycja'])}</Text> : null}
                           {z['Drużyna'] && z['Drużyna'] !== 'Pierwsza drużyna' ? (
                             <Badge size="xs" color="gray" variant="light">{String(z['Drużyna'])}</Badge>
                           ) : null}
-                        </Text>
-                        {z['Pozycja'] ? <Text size="xs" c="dimmed">pozycje: {String(z['Pozycja'])}</Text> : null}
+                        </Group>
                         <Button size="compact-xs" variant="light" mt={4} title="Zawodnicy o najbardziej podobnym stylu gry"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -139,18 +151,21 @@ function WidokPozycji({ wersja, szukajNastepcy, otworz, zapytanieDla, mojKlubUid
                           Następca
                         </Button>
                       </Table.Td>
-                      <Table.Td>{formatuj(z['Wiek'], 'int')}</Table.Td>
-                      <Table.Td>{formatuj(z['SCORE'], 'score')}</Table.Td>
-                      <Table.Td>{formatuj(z['Minuty'], 'int')}</Table.Td>
-                      <Table.Td c={typeof z['Lata_kontraktu'] === 'number' && z['Lata_kontraktu'] <= 1 ? 'orange' : undefined}>
-                        {formatuj(z['Wygasa_Data'], 'data')}
+                      <Table.Td ta="center" fw={700} style={{ color: score === null ? undefined : kolorWyniku(score), fontSize: 15 }}>
+                        {formatuj(z['SCORE'], 'score')}
                       </Table.Td>
-                      <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                      <Table.Td ta="right">{formatuj(z['Wiek'], 'int')}</Table.Td>
+                      <Table.Td ta="right">{formatuj(z['Minuty'], 'int')}</Table.Td>
+                      <Table.Td ta="right">
                         {typeof z['Zarobki_Numeryczne'] === 'number' ? eur(z['Zarobki_Numeryczne'] / 52) : '–'}
                       </Table.Td>
-                      <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>{formatuj(z['Pensje_do_końca'], 'eur')}</Table.Td>
+                      <Table.Td ta="right" c={konczy ? 'orange' : undefined} title={konczy ? 'Kontrakt kończy się w ciągu 12 miesięcy' : undefined}>
+                        {formatuj(z['Wygasa_Data'], 'data')}
+                      </Table.Td>
+                      <Table.Td ta="right">{formatuj(z['Pensje_do_końca'], 'eur')}</Table.Td>
                     </Table.Tr>
-                  ))}
+                    );
+                  })}
                 </Table.Tbody>
               </Table>
             ) : (

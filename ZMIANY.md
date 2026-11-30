@@ -3,6 +3,12 @@
 Opis każdej wersji trafia do wydania na GitHubie i do paska aktualizacji w programie
 (sekcja `## <wersja>`).
 
+## 2.10.1
+
+- Moja kadra → Pozycje: nowa kolejność kolumn (Piłkarz, SCORE, Wiek, Minuty, Płaca / tydz., Kontrakt, Pensja do
+  końca), SCORE kolorową czcionką jak w rankingu, równe kolumny we wszystkich kartach pozycji, liczby wyrównane
+  do prawej.
+
 ## 2.10.0
 
 - Usunięto personel i wyszukiwarkę personelu z karty „Klub” (zostają finanse).

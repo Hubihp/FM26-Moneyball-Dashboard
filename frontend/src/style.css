@@ -301,3 +301,9 @@ body {
 }
 .panel-filtrow .mantine-Accordion-control { min-height: 36px; padding: 0 12px; border-radius: var(--mantine-radius-sm); }
 .panel-filtrow .mantine-Accordion-label { padding: 6px 0; font-size: var(--mantine-font-size-sm); font-weight: 500; }
+
+/* Moja kadra -> Pozycje: liczby wyrownane do prawej, cyfry o rownej szerokosci, bez lamania kwot */
+.tabela-kadry td, .tabela-kadry th { vertical-align: middle; }
+.tabela-kadry td:not(:first-child) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabela-kadry th { white-space: normal; vertical-align: bottom; }
+.tabela-kadry th { line-height: 1.2; }
