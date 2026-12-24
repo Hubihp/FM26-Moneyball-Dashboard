@@ -1,6 +1,6 @@
 # FM27 Dashboard
 
-Narzędzie do wyszukiwania zawodników w Football Manager 27 w stylu Moneyball (od wersji 2.0 tylko zapisy FM27). Zapisy czyta biblioteka fmsave (0.14.6, obsługuje też zapisy po aktualizacji gry 27.1); jej obsługa FM27 jest jeszcze wstępna (część pól niepotwierdzona), więc program pokazuje ostrzeżenie. Liczy wynik (SCORE) na tle innych zawodników z tej samej pozycji, z korektą na małą liczbę minut i siłę ligi. Do tego porównanie na wykresie pizza (jak w FM27), wyszukiwanie „sobowtóra” i wykresy wyniku względem ceny.
+Narzędzie do wyszukiwania zawodników w Football Manager 27 w stylu Moneyball (od wersji 2.0 tylko zapisy FM27). Zapisy czyta biblioteka fmsave (0.24.0, czyta zapisy z gry 27.0, 27.1 i 27.2); jej obsługa FM27 jest jeszcze wstępna (część pól niepotwierdzona), więc program pokazuje ostrzeżenie. Liczy wynik (SCORE) na tle innych zawodników z tej samej pozycji, z korektą na małą liczbę minut i siłę ligi. Do tego porównanie na wykresie pizza (jak w FM27), wyszukiwanie „sobowtóra” i wykresy wyniku względem ceny.
 
 ## Uruchomienie
 

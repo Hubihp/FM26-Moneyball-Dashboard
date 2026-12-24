@@ -631,3 +631,10 @@ def test_sezon_osobno_dla_kazdej_ligi():
     # wybrany rok 2026/27: wszyscy z archiwum
     wynik, sezony = wybierz_sezony(liczniki, archiwum, zaw, liga, "league", rok=2026)
     assert sezony == {1: 2026, 2: 2026, 3: 2026} and wynik[2]["minutes"] == 2000
+
+
+def test_liga_belgijska_zachowuje_klucz_w_nowym_fmsave():
+    from fm_moneyball.zrodla.zapis_fm import klucz_rozgrywek
+    assert klucz_rozgrywek({0: None}, 0, 131) == -131      # fmsave do 0.14: bez numeru
+    assert klucz_rozgrywek({0: 1}, 0, 131) == -131         # fmsave 0.24: numer 1
+    assert klucz_rozgrywek({22: 32}, 22, 9) == 32

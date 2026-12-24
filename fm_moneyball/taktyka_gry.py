@@ -152,6 +152,9 @@ def taktyki_klubu(zapis, club_uid, oceny=None):
     (oceny: {player_uid: {kod pozycji: ocena 1-20}}); remis albo brak ocen - najnizszy indeks. Tylko aktywna ma
     zawodnikow w slotach (uid tekstem i nazwisko) i jest pierwsza na liscie. Rezerwowi to zapisana lista gry
     (moze byc dluzsza niz lawka w meczu).
+
+    Gra trzyma osobna kopie taktyki dla kazdej druzyny klubu. Gdy kopii pierwszej druzyny nie da sie odczytac
+    (gra 27.2), brana jest kopia z pierwszej kolejnej druzyny, ktora ja ma - z oznaczeniem z_kopii.
     """
     wybor, rezerwowi = {}, []
     for s in zapis.selections():
@@ -163,8 +166,9 @@ def taktyki_klubu(zapis, club_uid, oceny=None):
         else:
             wybor[s.slot] = zawodnik
     taktyki = []
-    for t in sorted((t for t in zapis.tactics() if t.club_uid == club_uid and (t.team_slot or 0) == 0),
-                    key=lambda t: t.index):
+    klubu = [t for t in zapis.tactics() if t.club_uid == club_uid and len(t.slots) == 11]
+    druzyna = min((t.team_slot or 0 for t in klubu), default=0)
+    for t in sorted((t for t in klubu if (t.team_slot or 0) == druzyna), key=lambda t: t.index):
         sloty = [(s.number, _bit(s.in_possession_positions), _bit(blok.out_of_possession_positions),
                   s.in_possession_mask or 0, blok.out_of_possession_mask or 0)
                  for s, blok in zip(t.slots, bloki_bez_pilki(t.slots))]
@@ -183,6 +187,6 @@ def taktyki_klubu(zapis, club_uid, oceny=None):
             "nazwa": t.name, "styl": t.style_name, "mentalnosc": MENTALNOSCI.get(mentalnosc),
             "formacja": formacja(s[1] for s in sloty), "formacja_bez": formacja(s[2] for s in sloty),
             "sloty": na_boisku, "rezerwowi": [z for _, z in sorted(rezerwowi, key=lambda r: r[0])],
-            "aktywna": i == aktywna,
+            "aktywna": i == aktywna, "z_kopii": druzyna != 0,
         })
     return [wynik[aktywna]] + [w for i, w in enumerate(wynik) if i != aktywna]

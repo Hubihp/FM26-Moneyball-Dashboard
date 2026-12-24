@@ -780,6 +780,11 @@ def opis_tabeli(tabela, nacja):
     return wiersze, kraj, ile / len(wiersze)
 
 
+# Numery z nowszego fmsave -> klucz uzywany dotad w programie. Liga belgijska nie miala numeru (klucz zastepczy
+# -131), a od fmsave 0.24 ma numer 1; stary klucz zostaje, zeby nie zgubic nazwy, korekty ligi i ustawien uzytkownika.
+KLUCZE_ZGODNE = {1: -131}
+
+
 def klucz_rozgrywek(baza, competition_id, kraj):
     """
     Klucz rozgrywek w mapie nazw: id z bazy gry, a gdy go brak (np. liga belgijska w FM26 ma
@@ -789,7 +794,7 @@ def klucz_rozgrywek(baza, competition_id, kraj):
     db_id = baza.get(competition_id)
     if db_id is None and kraj is not None:
         return -kraj
-    return db_id
+    return KLUCZE_ZGODNE.get(db_id, db_id)
 
 
 def kluby_drugorzedne(kluby):

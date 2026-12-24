@@ -322,6 +322,7 @@ export type TaktykaZGry = {
   nazwa: string; styl: string | null; mentalnosc: string | null; formacja: string; formacja_bez: string;
   sloty: SlotZGry[]; rezerwowi: { uid: string; nazwa: string | null }[];
   aktywna: boolean;   // taktyka, do ktorej pasuje wybrana w grze XI (pierwsza na liscie)
+  z_kopii?: boolean;  // odczytana z kopii przy rezerwach (kopii pierwszej druzyny nie dalo sie odczytac)
 };
 
 export type MetrykaProfilu = {

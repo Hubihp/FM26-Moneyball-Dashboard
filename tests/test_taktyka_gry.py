@@ -125,3 +125,17 @@ def test_aktywna_taktyka_wg_dopasowania_xi():
     assert all(s["uid"] is None for s in wynik[1]["sloty"])          # XI tylko w aktywnej taktyce
     # bez ocen: pierwsza wg indeksu
     assert taktyki_klubu(zapis, 7)[0]["nazwa"] == "4-2-3-1"
+
+
+def test_taktyka_z_kopii_rezerw_gdy_brak_pierwszej_druzyny():
+    # gra 27.2: kopii pierwszej druzyny nie da sie odczytac, XI pierwszej druzyny jest
+    def kopia(slot):
+        return NS(club_uid=7, team_slot=slot, index=0, name=f"Kopia {slot}", style_name="", mentality=NS(raw=5),
+                  slots=tuple(_slot(*s) for s in SLOTY_4231))
+    wybor = [NS(club_uid=7, team_slot=0, substitute=False, slot=i, player_uid=100 + i, player_name=f"G{i}")
+             for i in range(11)]
+    wynik = taktyki_klubu(NS(tactics=lambda: [kopia(2), kopia(1)], selections=lambda: wybor), 7)
+    assert [w["nazwa"] for w in wynik] == ["Kopia 1"] and wynik[0]["z_kopii"]
+    assert wynik[0]["formacja"] == "4-2-3-1" and wynik[0]["sloty"][0]["uid"]
+    pierwsza = taktyki_klubu(NS(tactics=lambda: [kopia(1), kopia(0)], selections=lambda: wybor), 7)
+    assert [w["nazwa"] for w in pierwsza] == ["Kopia 0"] and not pierwsza[0]["z_kopii"]

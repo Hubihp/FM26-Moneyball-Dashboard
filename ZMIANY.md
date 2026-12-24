@@ -3,6 +3,15 @@
 Opis każdej wersji trafia do wydania na GitHubie i do paska aktualizacji w programie
 (sekcja `## <wersja>`).
 
+## 2.11.2
+
+- Zapisy z gry 27.2 (błędy „no stadium table found”): nowa biblioteka fmsave 0.24.0 znów czyta terminarz,
+  tabele lig, ligi zawodników i mecze z xG. Zapisy ze starszych wersji gry działają jak dotąd.
+- Pressing: udane próby pressingu na 90 minut są dostępne dla bieżącego sezonu i liczą się w SCORE (wagi były
+  gotowe, brakowało danych). Zawodnicy bez tych danych mają w tym miejscu średnią pozycji.
+- Taktyka z gry: gdy kopii pierwszej drużyny nie da się odczytać (gra 27.2), program bierze kopię tej samej
+  taktyki przy rezerwach i mówi o tym w panelu.
+
 ## 2.11.1
 
 - „Wagi wg testów silnika”: zamiast kolumny „Wady” zawodnicy z wadami (kluczowy atrybut poniżej 6) znikają

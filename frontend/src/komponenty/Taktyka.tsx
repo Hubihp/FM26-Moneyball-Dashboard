@@ -84,6 +84,12 @@ function PanelTaktykiGry({ taktyka, liczba, uwaga, blad, ladowanie, wgKlucza, na
           Pierwsza drużyna ma {liczba} taktyki w grze - pokazana ta, do której pasuje wybrana XI (oceny pozycji zawodników).
         </Text>
       )}
+      {taktyka.z_kopii && (
+        <Text size="xs" mt={6} c="orange">
+          Taktyki pierwszej drużyny nie dało się odczytać z zapisu, więc formacja pochodzi z kopii tej taktyki przy
+          rezerwach. Jeśli zmieniałeś taktykę tylko w pierwszej drużynie, sprawdź ją w grze.
+        </Text>
+      )}
       {uwaga && <Text size="xs" mt={6} c="dimmed">{uwaga}</Text>}
     </Card>
   );
